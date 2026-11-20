@@ -1,0 +1,1282 @@
+/* ==========================================================================
+   CSS CUSTOM VARIABLES (DESIGN TOKENS)
+   ========================================================================== */
+:root {
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; /* High-legibility modern font stack */
+  --text-main: #ffffff;                                  /* Primary text color (pure white) */
+  --text-muted: rgba(255, 255, 255, 0.72);               /* Secondary text color (translucent white) */
+  --glass-bg: rgba(255, 255, 255, 0.12);                 /* Frosted glass card fill */
+  --glass-border: rgba(255, 255, 255, 0.22);             /* Thin translucent card border */
+  --glass-shadow: 0 10px 36px 0 rgba(0, 0, 0, 0.38);     /* Deep 3D drop shadow */
+  --card-radius: 22px;                                   /* Rounded radius for containers */
+  --btn-radius: 12px;                                    /* Rounded radius for buttons */
+  --accent-cyan: #38bdf8;                                /* Cyan highlight tone */
+  --accent-gold: #f59e0b;                                /* Warm gold highlight for stars/sun */
+  --accent-green: #22c55e;                               /* Emerald green for safe trail ratings */
+  --accent-amber: #f59e0b;                               /* Amber yellow for caution trail ratings */
+  --accent-red: #ef4444;                                 /* Crimson red for danger/adverse ratings */
+  --transition-fast: 0.2s ease;                          /* Micro-interaction animation duration */
+  --transition-smooth: 0.4s cubic-bezier(0.4, 0, 0.2, 1);/* Smooth ease-in-out bezier */
+}
+
+/* ==========================================================================
+   DYNAMIC ATMOSPHERIC THEME GRADIENTS
+   ========================================================================== */
+body.theme-default {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0369a1 100%); /* Deep twilight ocean gradient */
+}
+
+body.theme-clear {
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 45%, #f59e0b 100%); /* Sunny sky gradient */
+}
+
+body.theme-clouds {
+  background: linear-gradient(135deg, #334155 0%, #64748b 50%, #475569 100%); /* Overcast clouds gradient */
+}
+
+body.theme-rain {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0c4a6e 100%); /* Rainy storm gradient */
+}
+
+body.theme-snow {
+  background: linear-gradient(135deg, #475569 0%, #94a3b8 50%, #cbd5e1 100%); /* Winter blizzard frost gradient */
+}
+
+body.theme-thunder {
+  background: linear-gradient(135deg, #0f172a 0%, #2e1065 50%, #1e1b4b 100%); /* Electrified storm gradient */
+}
+
+body.theme-night {
+  background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #1e1b4b 100%); /* Midnight starry sky gradient */
+}
+
+/* ==========================================================================
+   GLOBAL RESET & CANVAS BACKGROUND
+   ========================================================================== */
+* {
+  margin: 0;                                             /* Strips browser default outer margins */
+  padding: 0;                                            /* Strips browser default inner padding */
+  box-sizing: border-box;                                /* Includes borders and padding inside element sizes */
+  font-family: var(--font-family);                       /* Standardizes typography across entire page */
+}
+
+body {
+  min-height: 100vh;                                     /* Guarantees body covers full vertical viewport height */
+  color: var(--text-main);                               /* Applies primary text color */
+  display: flex;                                         /* Flex container to center layout */
+  justify-content: center;                               /* Horizontally centers app contents */
+  align-items: flex-start;                               /* Aligns top of page with natural scroll flow */
+  padding: 24px 16px 40px;                               /* Generous padding around application edges */
+  transition: background 1.2s ease;                      /* Ultra-smooth background transition across weather shifts */
+  overflow-x: hidden;                                    /* Prevents horizontal overflow scroll on small screens */
+  position: relative;                                    /* Anchor point for background canvas positioning */
+}
+
+/* Live Weather Canvas Background Particles (Rain, Snow, Stars) */
+.weather-canvas {
+  position: fixed;                                       /* Keeps canvas fixed to viewport during scroll */
+  top: 0;                                                /* Sticks to top edge */
+  left: 0;                                               /* Sticks to left edge */
+  width: 100vw;                                          /* Stretches to full viewport width */
+  height: 100vh;                                         /* Stretches to full viewport height */
+  pointer-events: none;                                  /* Allows user clicks to pass through canvas directly to UI */
+  z-index: 0;                                            /* Placed behind all application components */
+}
+
+/* ==========================================================================
+   MAIN APPLICATION WRAPPER
+   ========================================================================== */
+.app-container {
+  width: 100%;                                           /* Expands to maximum allowed container size */
+  max-width: 900px;                                      /* Generous desktop width for multi-card analytics */
+  display: flex;                                         /* Vertical flex layout */
+  flex-direction: column;                                /* Stacks sections vertically */
+  gap: 22px;                                             /* Uniform spacing between cards */
+  position: relative;                                    /* Elevated context */
+  z-index: 1;                                            /* Keeps UI layer above canvas particles */
+}
+
+/* ==========================================================================
+   HEADER & TOP TOOLBAR
+   ========================================================================== */
+.app-header {
+  display: flex;                                         /* Flex row between branding and action buttons */
+  justify-content: space-between;                        /* Pushes brand left and tools right */
+  align-items: center;                                   /* Vertically aligns header contents */
+  padding: 8px 4px;                                      /* Subtle padding */
+}
+
+.logo-area {
+  display: flex;                                         /* Aligns emblem with title */
+  align-items: center;                                   /* Vertical centering */
+  gap: 12px;                                             /* Spacing between logo and title */
+}
+
+.logo-icon {
+  font-size: 2.3rem;                                     /* Prominent brand emblem emoji size */
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));       /* Drop shadow under logo */
+}
+
+.app-title {
+  font-size: 1.85rem;                                    /* Large header title size */
+  font-weight: 800;                                      /* Extra-bold brand weight */
+  letter-spacing: -0.5px;                                /* Clean modern kerning */
+  display: flex;                                         /* Aligns PRO badge with title text */
+  align-items: center;                                   /* Centers badge vertically */
+  gap: 8px;                                              /* Space between text and PRO badge */
+}
+
+.badge-pro {
+  font-size: 0.68rem;                                    /* Small badge text size */
+  font-weight: 700;                                      /* Bold font */
+  background: linear-gradient(135deg, #f59e0b, #ec4899); /* Premium warm gold-to-pink gradient */
+  color: #ffffff;                                        /* Pure white badge text */
+  padding: 2px 7px;                                      /* Compact badge padding */
+  border-radius: 6px;                                    /* Subtle rounded corners */
+  letter-spacing: 0.8px;                                 /* Expanded badge kerning */
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);        /* Soft gold glow */
+}
+
+.app-subtitle {
+  font-size: 0.82rem;                                    /* Small informative subtitle size */
+  color: var(--text-muted);                              /* Translucent white color */
+  font-weight: 400;                                      /* Regular weight */
+}
+
+.header-actions {
+  display: flex;                                         /* Aligns tool buttons side-by-side */
+  gap: 10px;                                             /* Space between tool buttons */
+}
+
+.btn-tool {
+  background: var(--glass-bg);                           /* Frosted glass fill */
+  border: 1px solid var(--glass-border);                 /* Subtle light border */
+  color: var(--text-main);                               /* Pure white font */
+  padding: 8px 14px;                                     /* Comfortable clickable area */
+  border-radius: 30px;                                   /* Pill shape */
+  cursor: pointer;                                       /* Interactive pointer cursor */
+  display: flex;                                         /* Aligns icon and text */
+  align-items: center;                                   /* Vertical alignment */
+  gap: 6px;                                              /* Spacing between icon and label */
+  font-size: 0.85rem;                                    /* Compact text size */
+  font-weight: 600;                                      /* Semi-bold text */
+  backdrop-filter: blur(12px);                           /* Frosted glass blur */
+  -webkit-backdrop-filter: blur(12px);                   /* Safari compatibility */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);            /* Soft elevation drop shadow */
+  transition: all var(--transition-fast);                /* Smooth hover animation */
+}
+
+.btn-tool:hover {
+  background: rgba(255, 255, 255, 0.24);                 /* Brightens fill on hover */
+  transform: translateY(-2px);                           /* Slight 2px lift effect */
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);            /* Enhanced shadow */
+}
+
+.btn-tool:active {
+  transform: translateY(0);                              /* Tactile pressed feedback */
+}
+
+/* ==========================================================================
+   SEARCH & SHORTCUTS TOOLBAR
+   ========================================================================== */
+.search-section {
+  display: flex;                                         /* Flex column for search input and chips */
+  flex-direction: column;                                /* Vertical flow */
+  gap: 12px;                                             /* Spacing between input group and shortcut rows */
+}
+
+.search-input-group {
+  display: flex;                                         /* Horizontal arrangement for input and control buttons */
+  align-items: center;                                   /* Vertically centers children */
+  background: var(--glass-bg);                           /* Frosted glass background */
+  border: 1px solid var(--glass-border);                 /* Subtle glass border */
+  border-radius: var(--card-radius);                     /* Rounded border radius */
+  padding: 6px 10px 6px 16px;                            /* Inner padding */
+  backdrop-filter: blur(16px);                           /* High-grade frosted blur */
+  -webkit-backdrop-filter: blur(16px);                   /* Safari blur support */
+  box-shadow: var(--glass-shadow);                       /* Deep drop shadow */
+  gap: 8px;                                              /* Gap between elements */
+}
+
+.search-icon {
+  font-size: 1.15rem;                                    /* Size of search icon */
+  opacity: 0.75;                                         /* Subtle opacity */
+}
+
+#city-input {
+  flex: 1;                                               /* Expands input field to fill maximum width */
+  background: transparent;                               /* Completely transparent background */
+  border: none;                                          /* Strips HTML border */
+  outline: none;                                         /* Strips browser default focus outline */
+  color: var(--text-main);                               /* White input text */
+  font-size: 1.02rem;                                    /* Legible font size */
+  font-weight: 500;                                      /* Medium font weight */
+}
+
+#city-input::placeholder {
+  color: rgba(255, 255, 255, 0.52);                      /* Soft translucent placeholder */
+}
+
+.btn-icon {
+  background: transparent;                               /* Invisible button background */
+  border: none;                                          /* Removes native border */
+  color: var(--text-muted);                              /* Muted text color */
+  font-size: 1rem;                                       /* Icon size */
+  cursor: pointer;                                       /* Interactive pointer */
+  padding: 6px 8px;                                      /* Padding for easy touch clicks */
+  border-radius: 50%;                                    /* Circular shape */
+  transition: all var(--transition-fast);                /* Smooth color change */
+}
+
+.btn-icon:hover {
+  color: var(--text-main);                               /* Brightens icon */
+  background: rgba(255, 255, 255, 0.16);                 /* Soft circular background glow */
+}
+
+.btn-primary {
+  background: var(--accent-cyan);                        /* Cyan primary action color */
+  color: #0f172a;                                        /* Dark slate text */
+  border: none;                                          /* Strips default border */
+  padding: 10px 22px;                                    /* Roomy clickable padding */
+  border-radius: var(--btn-radius);                      /* Rounded button edges */
+  font-size: 0.95rem;                                    /* Clean font size */
+  font-weight: 700;                                      /* Bold font weight */
+  cursor: pointer;                                       /* Clickable pointer */
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.4);        /* Vibrant cyan glow */
+  transition: all var(--transition-fast);                /* Smooth hover animation */
+}
+
+.btn-primary:hover {
+  background: #7dd3fc;                                   /* Light cyan highlight */
+  transform: translateY(-1px);                           /* Slight lift */
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.55);       /* Intensified glow */
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.16);                 /* Translucent white background */
+  border: 1px solid var(--glass-border);                 /* Light border */
+  color: var(--text-main);                               /* Pure white */
+  padding: 10px 14px;                                    /* Square-like padding */
+  border-radius: var(--btn-radius);                      /* Rounded corners */
+  font-size: 1.05rem;                                    /* Readable icon size */
+  cursor: pointer;                                       /* Pointer cursor */
+  transition: all var(--transition-fast);                /* Smooth animation */
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.28);                 /* Brightens on hover */
+  transform: translateY(-1px);                           /* Tactile lift */
+}
+
+/* Shortcuts Bar for Favorites and Trending Cities */
+.shortcuts-bar {
+  display: flex;                                         /* Stacks favorites and trending rows */
+  flex-direction: column;                                /* Vertical layout */
+  gap: 8px;                                              /* Spacing between rows */
+  padding-left: 4px;                                     /* Aligns with container */
+}
+
+.shortcuts-row {
+  display: flex;                                         /* Horizontal layout */
+  align-items: center;                                   /* Vertical centering */
+  gap: 8px;                                              /* Spacing between label and pills */
+}
+
+.shortcuts-label {
+  font-size: 0.78rem;                                    /* Compact label size */
+  font-weight: 600;                                      /* Semi-bold text */
+  color: var(--text-muted);                              /* Soft text */
+  min-width: 68px;                                       /* Fixed width for label alignment */
+}
+
+.chips-wrap {
+  display: flex;                                         /* Flex container for city pill buttons */
+  flex-wrap: wrap;                                       /* Allows pills to wrap onto next line gracefully */
+  gap: 6px;                                              /* Spacing between pills */
+}
+
+.chip {
+  background: rgba(255, 255, 255, 0.09);                  /* Very light translucent fill */
+  border: 1px solid rgba(255, 255, 255, 0.16);           /* Thin subtle border */
+  color: var(--text-muted);                              /* Soft text */
+  padding: 4px 12px;                                     /* Pill dimensions */
+  border-radius: 20px;                                   /* Full rounded pill shape */
+  font-size: 0.78rem;                                    /* Compact text size */
+  cursor: pointer;                                       /* Pointer cursor */
+  transition: all var(--transition-fast);                /* Smooth animation */
+  display: inline-flex;                                  /* Inline flex */
+  align-items: center;                                   /* Vertical centering */
+  gap: 4px;                                              /* Space between possible star/text */
+}
+
+.chip:hover {
+  background: rgba(255, 255, 255, 0.24);                 /* Highlights chip */
+  color: var(--text-main);                               /* Pure white font */
+  transform: translateY(-1px);                           /* Slight lift */
+}
+
+.chip.chip-fav {
+  border-color: rgba(245, 158, 11, 0.45);                /* Golden outline for favorited cities */
+  color: #fde68a;                                        /* Warm light gold text */
+}
+
+/* ==========================================================================
+   ALERTS & LOADING VISUALS
+   ========================================================================== */
+.alert-box {
+  background: rgba(239, 68, 68, 0.25);                   /* Translucent red warning fill */
+  border: 1px solid rgba(239, 68, 68, 0.45);             /* Red accent border */
+  padding: 12px 18px;                                    /* Inner padding */
+  border-radius: 16px;                                   /* Rounded edges */
+  display: flex;                                         /* Flex layout */
+  align-items: center;                                   /* Centers icon and text */
+  gap: 12px;                                             /* Gap between icon and text */
+  color: #fecaca;                                        /* Light pastel red font */
+  font-size: 0.92rem;                                    /* Legible font size */
+  backdrop-filter: blur(10px);                           /* Frosted blur */
+  animation: fadeIn 0.3s ease;                           /* Smooth fade-in animation */
+}
+
+.loading-container {
+  display: flex;                                         /* Flex column for spinner and label */
+  flex-direction: column;                                /* Vertical flow */
+  align-items: center;                                   /* Centers horizontally */
+  padding: 48px 20px;                                    /* Vertical whitespace */
+  gap: 18px;                                             /* Spacing between spinner and text */
+}
+
+.spinner {
+  width: 48px;                                           /* Ring diameter */
+  height: 48px;                                          /* Ring height */
+  border: 4px solid rgba(255, 255, 255, 0.16);           /* Muted circular track */
+  border-top-color: var(--accent-cyan);                  /* Bright cyan spinning head */
+  border-radius: 50%;                                    /* Converts square into circle */
+  animation: spin 0.8s linear infinite;                  /* Infinite smooth rotation */
+}
+
+.loading-text {
+  color: var(--text-muted);                              /* Soft status text */
+  font-size: 0.95rem;                                    /* Readable font */
+}
+
+/* ==========================================================================
+   CARD STRUCTURE & CURRENT WEATHER HERO
+   ========================================================================== */
+.weather-dashboard {
+  display: flex;                                         /* Flex column container for all dashboard sections */
+  flex-direction: column;                                /* Stacks cards vertically */
+  gap: 22px;                                             /* Spacing between cards */
+  animation: fadeIn 0.5s ease;                           /* Smooth fade-in animation on data change */
+}
+
+.card {
+  background: var(--glass-bg);                           /* Frosted glass translucent background */
+  border: 1px solid var(--glass-border);                 /* Subtle light glass border */
+  border-radius: var(--card-radius);                     /* Rounded corner radius */
+  padding: 26px;                                         /* Generous internal card spacing */
+  backdrop-filter: blur(18px);                           /* Deep frosted blur */
+  -webkit-backdrop-filter: blur(18px);                   /* Safari support */
+  box-shadow: var(--glass-shadow);                       /* Deep elevation shadow */
+}
+
+.current-header {
+  display: flex;                                         /* Top row flex */
+  justify-content: space-between;                        /* Separates city name from badges */
+  align-items: flex-start;                               /* Aligns with top */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);     /* Thin separator line */
+  padding-bottom: 16px;                                  /* Spacing before line */
+}
+
+.city-title-row {
+  display: flex;                                         /* Places city title and favorite star together */
+  align-items: center;                                   /* Centers them vertically */
+  gap: 10px;                                             /* Spacing between title and star button */
+}
+
+.city-name {
+  font-size: 2.3rem;                                     /* Large prominent city headline */
+  font-weight: 800;                                      /* Extra-bold font weight */
+  letter-spacing: -0.8px;                                /* Tight modern kerning */
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);           /* Dark shadow for readability */
+}
+
+.star-toggle {
+  background: transparent;                               /* Transparent background */
+  border: none;                                          /* Strips button border */
+  font-size: 1.6rem;                                     /* Large star symbol size */
+  cursor: pointer;                                       /* Pointer cursor */
+  color: rgba(255, 255, 255, 0.45);                      /* Inactive grey star tone */
+  transition: all var(--transition-fast);                /* Smooth animation */
+  line-height: 1;                                        /* Tight line height */
+}
+
+.star-toggle:hover {
+  transform: scale(1.2);                                 /* Scales up slightly on hover */
+  color: var(--accent-gold);                             /* Gold highlight on hover */
+}
+
+.star-toggle.active {
+  color: var(--accent-gold);                             /* Solid bright gold when city is bookmarked */
+  text-shadow: 0 0 12px rgba(245, 158, 11, 0.6);        /* Golden star glow */
+}
+
+.country-name {
+  font-size: 1.05rem;                                    /* Subtitle country font size */
+  color: var(--text-muted);                              /* Soft text */
+  margin-top: 3px;                                       /* Slight top separation */
+}
+
+.header-badges {
+  display: flex;                                         /* Aligns badges side-by-side */
+  gap: 8px;                                              /* Space between date and day/night badge */
+}
+
+.badge {
+  background: rgba(255, 255, 255, 0.12);                 /* Translucent badge background */
+  padding: 6px 14px;                                     /* Pill dimensions */
+  border-radius: 20px;                                   /* Rounded pill edges */
+  font-size: 0.82rem;                                    /* Badge text size */
+  font-weight: 500;                                      /* Medium weight */
+  color: var(--text-muted);                              /* Soft text */
+}
+
+.badge-accent {
+  background: rgba(56, 189, 248, 0.2);                   /* Cyan-tinted badge fill */
+  border: 1px solid rgba(56, 189, 248, 0.35);            /* Cyan border */
+  color: #bae6fd;                                        /* Light cyan text */
+  font-weight: 600;                                      /* Semi-bold */
+}
+
+/* Center Hero Visual */
+.current-body {
+  display: flex;                                         /* Hero horizontal layout */
+  justify-content: space-between;                        /* Pushes condition left and temperature right */
+  align-items: center;                                   /* Vertical centering */
+  padding: 22px 0 16px;                                  /* Vertical spacing */
+  flex-wrap: wrap;                                       /* Wraps gracefully on mobile */
+  gap: 20px;                                             /* Spacing if wrapped */
+}
+
+.weather-visual {
+  display: flex;                                         /* Stacks emoji icon above text condition */
+  flex-direction: column;                                /* Vertical flow */
+  align-items: flex-start;                               /* Left alignment */
+  gap: 8px;                                              /* Gap between icon and description */
+}
+
+.weather-large-icon {
+  font-size: 5rem;                                       /* Massive weather condition emoji */
+  line-height: 1;                                        /* Tight line height prevents jump */
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));   /* 3D drop shadow */
+  display: inline-block;                                 /* Inline block to support transform animations */
+}
+
+.weather-large-icon.pulse {
+  animation: pulseIcon 4s ease-in-out infinite;          /* Gentle ambient floating/breathing animation */
+}
+
+.weather-desc {
+  font-size: 1.35rem;                                    /* Condition text size */
+  font-weight: 700;                                      /* Bold emphasis */
+  text-transform: capitalize;                            /* Capitalizes condition text */
+}
+
+.temperature-area {
+  display: flex;                                         /* Stacks temperature numbers and feels-like */
+  flex-direction: column;                                /* Vertical flow */
+  align-items: flex-end;                                 /* Right alignment */
+}
+
+.temp-display {
+  display: flex;                                         /* Places temperature number and unit inline */
+  align-items: flex-start;                               /* Aligns unit symbol to top */
+}
+
+.temp-value {
+  font-size: 5.5rem;                                     /* Dominant readable temperature number */
+  font-weight: 800;                                      /* Maximum bold weight */
+  line-height: 0.95;                                     /* Tight line height */
+  letter-spacing: -2.5px;                                /* Tight modern number spacing */
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);           /* Drop shadow for readability */
+}
+
+.temp-unit {
+  font-size: 2.2rem;                                     /* Large unit font size */
+  font-weight: 600;                                      /* Semi-bold */
+  margin-top: 6px;                                       /* Slight top offset */
+  color: var(--accent-cyan);                             /* Cyan accent color */
+}
+
+.feels-like {
+  font-size: 0.95rem;                                    /* Feels-like subtitle font */
+  color: var(--text-muted);                              /* Soft text */
+  margin-top: 8px;                                       /* Space below temperature */
+}
+
+/* AI Voice Summary Snippet Bar */
+.voice-summary-bar {
+  display: flex;                                         /* Flex layout to align sparkle icon and summary */
+  align-items: center;                                   /* Vertical centering */
+  gap: 10px;                                             /* Spacing between icon and summary text */
+  background: rgba(255, 255, 255, 0.08);                 /* Subtle translucent box fill */
+  border: 1px solid rgba(255, 255, 255, 0.12);           /* Thin border */
+  border-radius: 14px;                                   /* Rounded edges */
+  padding: 10px 16px;                                    /* Inner padding */
+  margin-top: 8px;                                       /* Space above bar */
+}
+
+.ai-sparkle {
+  font-size: 1.2rem;                                     /* Sparkle icon size */
+  color: var(--accent-gold);                             /* Warm gold color */
+}
+
+.summary-text {
+  font-size: 0.88rem;                                    /* Compact legible text size */
+  color: var(--text-main);                               /* Pure white font */
+  font-weight: 500;                                      /* Medium weight */
+  line-height: 1.4;                                      /* Comfortable reading line height */
+}
+
+/* ==========================================================================
+   COMMON SECTION HEADINGS & BADGE GROUPS
+   ========================================================================== */
+.section-title-row {
+  display: flex;                                         /* Aligns title and action status pill */
+  justify-content: space-between;                        /* Pushes title left and badge right */
+  align-items: center;                                   /* Centers them vertically */
+}
+
+.section-title-group {
+  display: flex;                                         /* Aligns section icon and text heading */
+  align-items: center;                                   /* Vertical centering */
+  gap: 10px;                                             /* Space between icon and text */
+}
+
+.section-badge-icon {
+  font-size: 1.4rem;                                     /* Section emblem icon size */
+}
+
+.section-heading {
+  font-size: 1.2rem;                                     /* Section heading size */
+  font-weight: 700;                                      /* Bold font weight */
+  letter-spacing: -0.3px;                                /* Clean kerning */
+}
+
+/* ==========================================================================
+   UNIQUE FEATURE 1: SMART WARDROBE & DRESSING GUIDE STYLING
+   ========================================================================== */
+.outfit-section {
+  display: flex;                                         /* Flex layout for wardrobe section */
+  flex-direction: column;                                /* Vertical layout */
+  gap: 14px;                                             /* Spacing between title, text, and tiles */
+  background: linear-gradient(135deg, rgba(255,255,255,0.13), rgba(255,255,255,0.06)); /* Soft gradient card fill */
+}
+
+.outfit-pill {
+  background: rgba(236, 72, 153, 0.25);                  /* Translucent rose-pink pill background */
+  color: #fbcfe8;                                        /* Light pink text */
+  border: 1px solid rgba(236, 72, 153, 0.45);            /* Pink border */
+}
+
+.outfit-summary-text {
+  font-size: 0.9rem;                                     /* Legible recommendation text size */
+  color: var(--text-main);                               /* Pure white font */
+  line-height: 1.45;                                     /* Roomy line height */
+  font-weight: 400;                                      /* Regular weight */
+}
+
+.outfit-grid {
+  display: grid;                                         /* CSS Grid for outfit items */
+  grid-template-columns: repeat(4, 1fr);                 /* 4 equal columns on desktop */
+  gap: 12px;                                             /* Spacing between outfit tiles */
+  margin-top: 4px;                                       /* Slight top spacing */
+}
+
+.outfit-item {
+  background: rgba(255, 255, 255, 0.08);                 /* Translucent tile background */
+  border: 1px solid rgba(255, 255, 255, 0.14);           /* Subtle tile border */
+  border-radius: 16px;                                   /* Rounded tile edges */
+  padding: 14px 12px;                                    /* Internal padding */
+  display: flex;                                         /* Flex row for icon and text info */
+  align-items: center;                                   /* Vertical centering */
+  gap: 12px;                                             /* Space between icon and text */
+  transition: all var(--transition-fast);                /* Smooth hover animation */
+}
+
+.outfit-item:hover {
+  background: rgba(255, 255, 255, 0.18);                 /* Brightens tile on hover */
+  transform: translateY(-2px);                           /* Slight 2px lift */
+}
+
+.outfit-icon {
+  font-size: 1.8rem;                                     /* Large clothing emoji icon */
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.25));       /* Soft shadow */
+}
+
+.outfit-info {
+  display: flex;                                         /* Stacks label above value */
+  flex-direction: column;                                /* Vertical flow */
+  gap: 2px;                                              /* Gap */
+}
+
+.outfit-label {
+  font-size: 0.72rem;                                    /* Small uppercase label */
+  color: var(--text-muted);                              /* Soft text */
+  text-transform: uppercase;                             /* Uppercase */
+  letter-spacing: 0.5px;                                 /* Spaced lettering */
+}
+
+.outfit-val {
+  font-size: 0.88rem;                                    /* Recommendation text font size */
+  font-weight: 700;                                      /* Bold font weight */
+  color: var(--text-main);                               /* Pure white font */
+}
+
+/* ==========================================================================
+   UNIQUE FEATURE 2: HIKING & OUTDOOR TRAIL SAFETY STYLING
+   ========================================================================== */
+.hiking-section {
+  display: flex;                                         /* Flex layout for hiking section */
+  flex-direction: column;                                /* Vertical layout */
+  gap: 16px;                                             /* Spacing between components */
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.08), rgba(255, 255, 255, 0.08)); /* Subtle nature green gradient */
+}
+
+/* Hiking Status Badge Colors */
+.hiking-safe {
+  background: rgba(34, 197, 94, 0.25);                   /* Green translucent background */
+  color: #86efac;                                        /* Light pastel green */
+  border: 1px solid rgba(34, 197, 94, 0.45);             /* Green border */
+}
+
+.hiking-caution {
+  background: rgba(245, 158, 11, 0.25);                  /* Amber translucent background */
+  color: #fde68a;                                        /* Light pastel amber */
+  border: 1px solid rgba(245, 158, 11, 0.45);            /* Amber border */
+}
+
+.hiking-danger {
+  background: rgba(239, 68, 68, 0.25);                   /* Red translucent background */
+  color: #fca5a5;                                        /* Light pastel red */
+  border: 1px solid rgba(239, 68, 68, 0.45);             /* Red border */
+}
+
+/* Hiking Hero Safety Meter */
+.hiking-meter-card {
+  background: rgba(255, 255, 255, 0.08);                 /* Translucent card fill */
+  border: 1px solid rgba(255, 255, 255, 0.14);           /* Subtle border */
+  border-radius: 18px;                                   /* Rounded edges */
+  padding: 16px 20px;                                    /* Inner padding */
+}
+
+.hiking-score-area {
+  display: flex;                                         /* Flex row between score circle and verdict text */
+  align-items: center;                                   /* Vertical centering */
+  gap: 20px;                                             /* Spacing between score circle and verdict */
+}
+
+.hiking-score-circle {
+  width: 72px;                                           /* Circle width */
+  height: 72px;                                          /* Circle height */
+  border-radius: 50%;                                    /* Perfect circle */
+  border: 3px solid var(--accent-green);                 /* Green border accent */
+  display: flex;                                         /* Flex column for number and max */
+  flex-direction: column;                                /* Vertical flow */
+  align-items: center;                                   /* Horizontal centering */
+  justify-content: center;                               /* Vertical centering */
+  background: rgba(34, 197, 94, 0.12);                   /* Green glow fill */
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.3);           /* Ambient score glow */
+  flex-shrink: 0;                                        /* Prevents circle shrinking */
+  transition: all var(--transition-fast);                /* Smooth border color transition */
+}
+
+.score-number {
+  font-size: 1.55rem;                                    /* Large score number */
+  font-weight: 800;                                      /* Extra-bold */
+  line-height: 1;                                        /* Tight line height */
+  color: var(--text-main);                               /* Pure white font */
+}
+
+.score-max {
+  font-size: 0.65rem;                                    /* Small /100 caption */
+  color: var(--text-muted);                              /* Soft text */
+  margin-top: 2px;                                       /* Slight top space */
+}
+
+.verdict-title {
+  font-size: 1.15rem;                                    /* Verdict title size */
+  font-weight: 700;                                      /* Bold font weight */
+  color: var(--text-main);                               /* Pure white font */
+}
+
+.verdict-desc {
+  font-size: 0.85rem;                                    /* Verdict explanation font size */
+  color: var(--text-muted);                              /* Soft text */
+  margin-top: 4px;                                       /* Slight spacing */
+  line-height: 1.4;                                      /* Roomy line height */
+}
+
+/* Hiking Hazard Factors Grid */
+.hiking-factors-grid {
+  display: grid;                                         /* CSS Grid for trail factors */
+  grid-template-columns: repeat(4, 1fr);                 /* 4 equal factor columns on desktop */
+  gap: 12px;                                             /* Spacing between factor tiles */
+}
+
+.hiking-factor-card {
+  background: rgba(255, 255, 255, 0.06);                 /* Translucent factor tile fill */
+  border: 1px solid rgba(255, 255, 255, 0.12);           /* Thin border */
+  border-radius: 16px;                                   /* Rounded tile edges */
+  padding: 12px 14px;                                    /* Inner padding */
+  display: flex;                                         /* Flex column for header and status */
+  flex-direction: column;                                /* Vertical flow */
+  justify-content: space-between;                        /* Spreads header and status */
+  gap: 8px;                                              /* Space between rows */
+}
+
+.factor-header {
+  display: flex;                                         /* Flex row for icon and title */
+  align-items: center;                                   /* Vertical centering */
+  gap: 6px;                                              /* Space between icon and factor title */
+}
+
+.factor-icon {
+  font-size: 1.05rem;                                    /* Factor icon size */
+}
+
+.factor-title {
+  font-size: 0.72rem;                                    /* Factor title font size */
+  color: var(--text-muted);                              /* Soft text */
+  font-weight: 600;                                      /* Semi-bold */
+  text-transform: uppercase;                             /* Uppercase */
+  letter-spacing: 0.4px;                                 /* Spaced kerning */
+}
+
+.factor-status {
+  font-size: 0.85rem;                                    /* Status text size */
+  font-weight: 700;                                      /* Bold */
+  display: block;                                        /* Block element */
+}
+
+/* Factor Status Colors */
+.factor-status.low-risk {
+  color: #86efac;                                        /* Emerald green for low risk */
+}
+
+.factor-status.mod-risk {
+  color: #fde68a;                                        /* Amber yellow for moderate risk */
+}
+
+.factor-status.high-risk {
+  color: #fca5a5;                                        /* Crimson red for high risk */
+}
+
+/* Recommended Trail Gear Box */
+.trail-gear-box {
+  background: rgba(255, 255, 255, 0.05);                 /* Subtle background fill */
+  border: 1px dashed rgba(255, 255, 255, 0.2);           /* Dashed border indicating checklist */
+  border-radius: 14px;                                   /* Rounded corners */
+  padding: 12px 16px;                                    /* Inner padding */
+  display: flex;                                         /* Flex column */
+  flex-direction: column;                                /* Vertical flow */
+  gap: 8px;                                              /* Gap between title and tags */
+}
+
+.gear-title {
+  font-size: 0.78rem;                                    /* Title font size */
+  font-weight: 600;                                      /* Semi-bold */
+  color: var(--text-muted);                              /* Soft text */
+}
+
+.gear-pills-list {
+  display: flex;                                         /* Flex row for gear tags */
+  flex-wrap: wrap;                                       /* Allows wrapping on small screens */
+  gap: 6px;                                              /* Space between tags */
+}
+
+.gear-tag {
+  background: rgba(255, 255, 255, 0.1);                  /* Translucent tag fill */
+  border: 1px solid rgba(255, 255, 255, 0.18);           /* Subtle tag border */
+  color: var(--text-main);                               /* Pure white text */
+  padding: 4px 10px;                                     /* Tag dimensions */
+  border-radius: 12px;                                   /* Rounded pill edges */
+  font-size: 0.75rem;                                    /* Compact tag text size */
+  font-weight: 500;                                      /* Medium font weight */
+}
+
+/* ==========================================================================
+   24-HOUR HOURLY FORECAST CAROUSEL
+   ========================================================================== */
+.hourly-section {
+  display: flex;                                         /* Flex column for title and track */
+  flex-direction: column;                                /* Vertical flow */
+  gap: 16px;                                             /* Spacing between title and carousel track */
+  padding: 22px 24px;                                    /* Inner card padding */
+}
+
+.scroll-hint {
+  font-size: 0.75rem;                                    /* Small hint size */
+  color: var(--text-muted);                              /* Soft text */
+  letter-spacing: 0.5px;                                 /* Spaced lettering */
+}
+
+.hourly-track {
+  display: flex;                                         /* Horizontal carousel flex track */
+  gap: 14px;                                             /* Spacing between hourly cards */
+  overflow-x: auto;                                      /* Enables horizontal scrolling */
+  padding-bottom: 10px;                                  /* Bottom padding for custom scrollbar */
+  scroll-behavior: smooth;                               /* Smooth scrolling behavior */
+}
+
+/* Custom Scrollbar for Hourly Track */
+.hourly-track::-webkit-scrollbar {
+  height: 6px;                                           /* Sleek thin scrollbar height */
+}
+
+.hourly-track::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);                 /* Very subtle scrollbar track */
+  border-radius: 4px;                                    /* Rounded track corners */
+}
+
+.hourly-track::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);                 /* Frosted scrollbar handle */
+  border-radius: 4px;                                    /* Rounded thumb */
+}
+
+.hourly-track::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-cyan);                        /* Cyan glow on scrollbar hover */
+}
+
+.hourly-card {
+  flex: 0 0 84px;                                        /* Fixed card width preventing compression */
+  background: rgba(255, 255, 255, 0.08);                 /* Translucent card fill */
+  border: 1px solid rgba(255, 255, 255, 0.12);           /* Subtle card border */
+  border-radius: 16px;                                   /* Rounded edges */
+  padding: 14px 8px;                                     /* Inner padding */
+  display: flex;                                         /* Vertical flex column */
+  flex-direction: column;                                /* Stacks time, icon, temp, precip */
+  align-items: center;                                   /* Centers items horizontally */
+  text-align: center;                                    /* Centers text */
+  gap: 8px;                                              /* Space between items */
+  transition: all var(--transition-fast);                /* Smooth hover animation */
+}
+
+.hourly-card:hover {
+  background: rgba(255, 255, 255, 0.2);                  /* Brightens card on hover */
+  transform: translateY(-3px);                           /* Upward lift */
+}
+
+.hourly-time {
+  font-size: 0.8rem;                                     /* Time label font size */
+  font-weight: 600;                                      /* Semi-bold */
+  color: var(--text-muted);                              /* Soft text */
+}
+
+.hourly-icon {
+  font-size: 1.8rem;                                     /* Weather emoji size */
+}
+
+.hourly-temp {
+  font-size: 1.05rem;                                    /* Hourly temperature size */
+  font-weight: 700;                                      /* Bold */
+  color: var(--text-main);                               /* White text */
+}
+
+.hourly-precip {
+  font-size: 0.72rem;                                    /* Precipitation chance font size */
+  color: #7dd3fc;                                        /* Light blue rain probability indicator */
+  font-weight: 500;                                      /* Medium weight */
+}
+
+/* ==========================================================================
+   ADVANCED METRICS GRID (AQI, UV, WIND COMPASS, SUN CYCLE)
+   ========================================================================== */
+.metrics-grid {
+  display: grid;                                         /* CSS Grid for structured multi-card layout */
+  grid-template-columns: repeat(3, 1fr);                 /* 3 equal columns on desktop screens */
+  gap: 16px;                                             /* Spacing between metric cards */
+}
+
+.metric-card {
+  background: var(--glass-bg);                           /* Frosted glass background */
+  border: 1px solid var(--glass-border);                 /* Subtle light glass border */
+  border-radius: var(--card-radius);                     /* Rounded corners */
+  padding: 20px 22px;                                    /* Comfortable internal padding */
+  backdrop-filter: blur(16px);                           /* High-grade frosted blur */
+  -webkit-backdrop-filter: blur(16px);                   /* Safari support */
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);            /* Elevated drop shadow */
+  display: flex;                                         /* Flex column for header and content */
+  flex-direction: column;                                /* Vertical flow */
+  justify-content: space-between;                        /* Spreads header and body evenly */
+  gap: 14px;                                             /* Gap between header and body */
+  transition: all var(--transition-fast);                /* Smooth hover animation */
+}
+
+.metric-card:hover {
+  transform: translateY(-3px);                           /* 3px lift on hover */
+  background: rgba(255, 255, 255, 0.16);                 /* Lightens on hover */
+}
+
+.metric-card-header {
+  display: flex;                                         /* Aligns icon and metric title */
+  align-items: center;                                   /* Vertical centering */
+  gap: 8px;                                              /* Space between icon and title */
+}
+
+.metric-card-icon {
+  font-size: 1.25rem;                                    /* Icon size */
+}
+
+.metric-card-title {
+  font-size: 0.8rem;                                     /* Metric title font size */
+  font-weight: 600;                                      /* Semi-bold */
+  color: var(--text-muted);                              /* Soft text */
+  text-transform: uppercase;                             /* Uppercase title */
+  letter-spacing: 0.6px;                                 /* Clean spaced kerning */
+}
+
+.metric-main-stat {
+  display: flex;                                         /* Aligns stat number with status pill */
+  align-items: baseline;                                 /* Aligns along baseline */
+  gap: 10px;                                             /* Spacing between number and status pill */
+}
+
+.stat-number {
+  font-size: 1.85rem;                                    /* Large prominent metric number */
+  font-weight: 800;                                      /* Extra-bold font weight */
+  color: var(--text-main);                               /* Pure white font */
+  letter-spacing: -0.5px;                                /* Clean kerning */
+}
+
+.stat-pill {
+  font-size: 0.72rem;                                    /* Status pill text size */
+  font-weight: 700;                                      /* Bold font weight */
+  padding: 3px 10px;                                     /* Pill dimensions */
+  border-radius: 12px;                                   /* Full rounded pill */
+  text-transform: uppercase;                             /* Uppercase status label */
+  letter-spacing: 0.4px;                                 /* Spaced kerning */
+}
+
+/* AQI & UV Status Color Codes */
+.aqi-good {
+  background: rgba(34, 197, 94, 0.25);                   /* Green translucent background */
+  color: #86efac;                                        /* Pastel light green text */
+  border: 1px solid rgba(34, 197, 94, 0.4);              /* Green border */
+}
+
+.aqi-moderate {
+  background: rgba(245, 158, 11, 0.25);                  /* Amber translucent background */
+  color: #fde68a;                                        /* Light amber text */
+  border: 1px solid rgba(245, 158, 11, 0.4);             /* Amber border */
+}
+
+.aqi-unhealthy {
+  background: rgba(239, 68, 68, 0.25);                   /* Red translucent background */
+  color: #fca5a5;                                        /* Light red text */
+  border: 1px solid rgba(239, 68, 68, 0.4);              /* Red border */
+}
+
+.uv-low {
+  background: rgba(34, 197, 94, 0.25);                   /* Green low UV */
+  color: #86efac;                                        /* Green text */
+}
+
+.uv-mod {
+  background: rgba(234, 179, 8, 0.25);                   /* Yellow moderate UV */
+  color: #fef08a;                                        /* Yellow text */
+}
+
+.uv-high {
+  background: rgba(249, 115, 22, 0.25);                  /* Orange high UV */
+  color: #fed7aa;                                        /* Orange text */
+}
+
+.uv-extreme {
+  background: rgba(168, 85, 247, 0.25);                  /* Purple extreme UV */
+  color: #e9d5ff;                                        /* Purple text */
+}
+
+/* UV Bar Progress Track */
+.uv-bar-track {
+  width: 100%;                                           /* Full width of container */
+  height: 6px;                                           /* Meter bar height */
+  background: rgba(255, 255, 255, 0.15);                 /* Track background */
+  border-radius: 4px;                                    /* Rounded ends */
+  margin-top: 10px;                                      /* Space above meter bar */
+  overflow: hidden;                                      /* Clips fill within track bounds */
+}
+
+.uv-bar-fill {
+  height: 100%;                                          /* Matches track height */
+  background: linear-gradient(90deg, #22c55e, #eab308, #f97316, #ef4444, #a855f7); /* Multi-color spectrum */
+  border-radius: 4px;                                    /* Rounded ends */
+  transition: width var(--transition-smooth);            /* Smooth fill width animation */
+}
+
+.metric-desc {
+  font-size: 0.82rem;                                    /* Subtitle description size */
+  color: var(--text-muted);                              /* Soft text */
+  margin-top: 6px;                                       /* Space above description */
+}
+
+/* Wind Compass Layout */
+.wind-body {
+  display: flex;                                         /* Flex row between compass dial and readings */
+  align-items: center;                                   /* Vertical centering */
+  gap: 14px;                                             /* Spacing between dial and text */
+}
+
+.compass-dial {
+  width: 52px;                                           /* Dial width */
+  height: 52px;                                          /* Dial height */
+  border: 2px dashed rgba(255, 255, 255, 0.3);           /* Dashed circular compass boundary */
+  border-radius: 50%;                                    /* Perfect circle */
+  display: flex;                                         /* Centers needle */
+  align-items: center;                                   /* Vertical centering */
+  justify-content: center;                               /* Horizontal centering */
+  position: relative;                                    /* Needle positioning context */
+  background: rgba(255, 255, 255, 0.05);                 /* Subtle dial background */
+}
+
+.compass-needle {
+  font-size: 1.1rem;                                     /* Needle arrow size */
+  color: var(--accent-cyan);                             /* Bright cyan needle color */
+  transition: transform var(--transition-smooth);        /* Smooth rotating needle animation */
+  transform-origin: center center;                       /* Rotates around exact needle center */
+}
+
+/* Sun Cycle Layout */
+.sun-cycle-body {
+  display: flex;                                         /* Flex row between sunrise and sunset */
+  justify-content: space-between;                        /* Spreads sunrise and sunset evenly */
+  gap: 10px;                                             /* Spacing */
+}
+
+.sun-time-item {
+  display: flex;                                         /* Aligns sun icon with time */
+  align-items: center;                                   /* Vertical centering */
+  gap: 8px;                                              /* Space between icon and text */
+}
+
+.sun-icon {
+  font-size: 1.3rem;                                     /* Sun icon size */
+}
+
+.sun-label {
+  display: block;                                        /* Block element */
+  font-size: 0.72rem;                                    /* Small label */
+  color: var(--text-muted);                              /* Soft text */
+  text-transform: uppercase;                             /* Uppercase */
+}
+
+.sun-val {
+  font-size: 1.05rem;                                    /* Clock time font size */
+  font-weight: 700;                                      /* Bold */
+  color: var(--text-main);                               /* White font */
+}
+
+/* Dual Metric Layout */
+.dual-metric p {
+  font-size: 0.88rem;                                    /* Dual metric text size */
+  color: var(--text-muted);                              /* Soft text */
+  margin-bottom: 6px;                                    /* Margin between rows */
+}
+
+.dual-metric strong {
+  color: var(--text-main);                               /* White bold value */
+  font-weight: 700;                                      /* Bold font weight */
+}
+
+/* ==========================================================================
+   7-DAY EXTENDED OUTLOOK FORECAST CARDS
+   ========================================================================== */
+.forecast-section {
+  display: flex;                                         /* Flex column for heading and forecast container */
+  flex-direction: column;                                /* Vertical flow */
+  gap: 16px;                                             /* Spacing between title and cards */
+}
+
+.forecast-cards-container {
+  display: grid;                                         /* CSS Grid for weekly forecast cards */
+  grid-template-columns: repeat(7, 1fr);                 /* 7 equal columns for each upcoming day */
+  gap: 10px;                                             /* Spacing between cards */
+}
+
+.forecast-card {
+  background: rgba(255, 255, 255, 0.08);                 /* Translucent card fill */
+  border: 1px solid rgba(255, 255, 255, 0.12);           /* Subtle card border */
+  border-radius: 18px;                                   /* Rounded edges */
+  padding: 16px 8px;                                     /* Internal card spacing */
+  display: flex;                                         /* Vertical flex column */
+  flex-direction: column;                                /* Stacks day, icon, condition, temps */
+  align-items: center;                                   /* Centers items horizontally */
+  text-align: center;                                    /* Centers text */
+  gap: 8px;                                              /* Spacing between elements */
+  transition: all var(--transition-fast);                /* Smooth hover animation */
+}
+
+.forecast-card:hover {
+  transform: translateY(-4px);                           /* 4px upward lift on hover */
+  background: rgba(255, 255, 255, 0.18);                 /* Lightens on hover */
+}
+
+.forecast-day {
+  font-size: 0.85rem;                                    /* Day of week font size */
+  font-weight: 700;                                      /* Bold day name */
+}
+
+.forecast-date {
+  font-size: 0.72rem;                                    /* Month and date label */
+  color: var(--text-muted);                              /* Soft text */
+  margin-top: -4px;                                      /* Pulls closer to day */
+}
+
+.forecast-icon {
+  font-size: 2.1rem;                                     /* Weather condition emoji size */
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.25));       /* Drop shadow */
+}
+
+.forecast-desc {
+  font-size: 0.72rem;                                    /* Short condition text */
+  color: var(--text-muted);                              /* Soft text */
+  min-height: 26px;                                      /* Equalized height */
+  display: flex;                                         /* Flex alignment */
+  align-items: center;                                   /* Vertical centering */
+}
+
+.forecast-temp-range {
+  display: flex;                                         /* Flex row for max and min temperatures */
+  gap: 6px;                                              /* Spacing */
+  font-size: 0.85rem;                                    /* Text size */
+}
+
+.temp-max {
+  font-weight: 700;                                      /* Bold high temperature */
+  color: var(--text-main);                               /* White text */
+}
+
+.temp-min {
+  font-weight: 500;                                      /* Lighter weight low temperature */
+  color: var(--text-muted);                              /* Muted text to differentiate */
+}
+
+/* ==========================================================================
+   FOOTER STYLING
+   ========================================================================== */
+.app-footer {
+  text-align: center;                                    /* Centers all text inside footer */
+  padding: 16px 0 6px;                                   /* Vertical padding */
+  font-size: 0.82rem;                                    /* Compact footer font size */
+  color: var(--text-muted);                              /* Muted text */
+}
+
+.app-footer a {
+  color: var(--accent-cyan);                             /* Cyan accent for links */
+  text-decoration: none;                                 /* Removes underline */
+  font-weight: 600;                                      /* Semi-bold */
+}
+
+.app-footer a:hover {
+  text-decoration: underline;                            /* Underlines on hover */
+}
+
+.copyright {
+  font-size: 0.75rem;                                    /* Extra small copyright size */
+  margin-top: 6px;                                       /* Space above copyright */
+  opacity: 0.75;                                         /* Subtle opacity */
+}
+
+/* ==========================================================================
+   UTILITY CLASSES & KEYFRAME ANIMATIONS
+   ========================================================================== */
+.hidden {
+  display: none !important;                              /* Hides element from view when active */
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }                        /* Beginning rotation angle */
+  100% { transform: rotate(360deg); }                    /* Complete 360-degree rotation */
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }      /* Starts invisible and slightly lowered */
+  to { opacity: 1; transform: translateY(0); }           /* Fades in smoothly to resting position */
+}
+
+@keyframes pulseIcon {
+  0%, 100% { transform: scale(1); }                      /* Natural scale at rest */
+  50% { transform: scale(1.08) rotate(3deg); }           /* Gently pulses up with 3deg tilt */
+}
+
+/* ==========================================================================
+   RESPONSIVE MEDIA QUERIES
+   ========================================================================== */
+@media (max-width: 860px) {
+  .outfit-grid {
+    grid-template-columns: repeat(2, 1fr);               /* Changes outfit cards to 2x2 grid on tablets */
+  }
+
+  .hiking-factors-grid {
+    grid-template-columns: repeat(2, 1fr);               /* Changes hiking hazard factors to 2x2 grid */
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);               /* Changes metrics to 2 columns on tablets */
+  }
+
+  .forecast-cards-container {
+    grid-template-columns: repeat(4, 1fr);               /* Shows 4 cards per row on tablets */
+  }
+}
+
+@media (max-width: 580px) {
+  .app-header {
+    flex-direction: column;                              /* Stacks branding and tool buttons on small screens */
+    align-items: flex-start;                             /* Left alignment */
+    gap: 14px;                                           /* Spacing */
+  }
+
+  .header-actions {
+    width: 100%;                                         /* Spans full width */
+    justify-content: flex-end;                           /* Aligns buttons to right */
+  }
+
+  .city-name {
+    font-size: 1.85rem;                                  /* Scales down city heading size */
+  }
+
+  .temp-value {
+    font-size: 4.2rem;                                   /* Scales down temperature number */
+  }
+
+  .outfit-grid {
+    grid-template-columns: 1fr;                          /* Stacks outfit cards vertically on mobile */
+  }
+
+  .hiking-score-area {
+    flex-direction: column;                              /* Stacks hiking score circle above text on small phones */
+    text-align: center;                                  /* Centers text */
+  }
+
+  .hiking-factors-grid {
+    grid-template-columns: 1fr;                          /* Stacks hiking hazard factors into 1 column */
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr;                          /* Stacks metric cards into a single column */
+  }
+
+  .forecast-cards-container {
+    grid-template-columns: 1fr;                          /* Stacks forecast cards vertically */
+  }
+
+  .forecast-card {
+    flex-direction: row;                                 /* Horizontal list card on small screens */
+    justify-content: space-between;                      /* Spreads items evenly */
+    padding: 12px 16px;                                  /* Mobile padding */
+  }
+
+  .forecast-desc {
+    display: none;                                       /* Hides description on small screens */
+  }
+}

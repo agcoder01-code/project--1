@@ -1,0 +1,417 @@
+<!DOCTYPE html>                                         <!-- Declares document standard as HTML5 -->
+<html lang="en">                                        <!-- Root document tag specifying English language -->
+<head>                                                  <!-- Document head containing metadata and resources -->
+  <meta charset="UTF-8">                                <!-- UTF-8 character encoding for broad symbol support -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Responsive viewport configuration for all screen sizes -->
+  <title>SkyCast PRO | Advanced Weather, Hiking Safety & Outfit Intelligence</title> <!-- Professional title for browser tab -->
+
+  <!-- Google Fonts: Inter font family for typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"> <!-- Pre-connects domain for Google Web Fonts -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <!-- Pre-connects static font CDN securely -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Loads weights from 300 to 800 -->
+
+  <!-- Application CSS Stylesheet -->
+  <link rel="stylesheet" href="wr.css">                 <!-- Connects external stylesheet containing styling rules -->
+</head>                                                 <!-- Closing head tag -->
+<body class="theme-default">                            <!-- Main body with dynamic theme class for responsive background shades -->
+
+  <!-- Interactive Background Canvas for Live Weather Particles (Rain, Snow, Stars, Rays) -->
+  <canvas id="weather-canvas" class="weather-canvas"></canvas> <!-- Canvas element rendering live dynamic meteorological particles -->
+
+  <!-- Main Container -->
+  <div class="app-container">                           <!-- Central layout container centering application components -->
+
+    <!-- Top Application Header -->
+    <header class="app-header">                         <!-- Application top bar with branding and interactive quick utilities -->
+      <div class="logo-area">                           <!-- Brand icon and title wrapper -->
+        <span class="logo-icon">⛅</span>               <!-- Atmospheric emoji serving as brand emblem -->
+        <div>                                           <!-- Title and version label container -->
+          <h1 class="app-title">SkyCast <span class="badge-pro">PRO</span></h1> <!-- Main title with PRO accent badge -->
+          <p class="app-subtitle">Atmospheric Intelligence, Hiking Safety & Wardrobe Advisor</p> <!-- Descriptive application subtitle -->
+        </div>                                          <!-- Closing title container -->
+      </div>                                            <!-- Closing logo wrapper -->
+
+      <!-- Header Action Controls -->
+      <div class="header-actions">                      <!-- Container grouping top-right action buttons -->
+        <!-- Audio Speech Weather Briefing Button -->
+        <button id="voice-brief-btn" class="btn-tool" title="Listen to AI Weather & Activity Briefing"> <!-- Triggers SpeechSynthesis voice readout -->
+          <span class="tool-icon">🔊</span>             <!-- Speaker symbol representing audio playback -->
+          <span class="tool-text">Voice Brief</span>    <!-- Button label text -->
+        </button>                                       <!-- Closing voice briefing button -->
+
+        <!-- Temperature Unit Toggle Button -->
+        <button id="unit-toggle" class="btn-tool" title="Switch between Celsius and Fahrenheit"> <!-- Toggles metric (°C) and imperial (°F) -->
+          <span class="tool-icon">🌡️</span>            <!-- Thermometer symbol representing unit choice -->
+          <span id="unit-label">°C</span>               <!-- Dynamic label reflecting current active unit -->
+        </button>                                       <!-- Closing unit toggle button -->
+      </div>                                            <!-- Closing header actions container -->
+    </header>                                           <!-- Closing application header -->
+
+    <!-- Search & Location Section -->
+    <section class="search-section">                    <!-- Interactive search bar and filter controls -->
+      <form id="search-form" class="search-form" onsubmit="return false;"> <!-- Form preventing unwanted page refreshes -->
+        <div class="search-input-group">                <!-- Unified input field and button wrapper with glass effect -->
+          <span class="search-icon">🔍</span>           <!-- Magnifying glass icon -->
+          <input                                        <!-- Search input field -->
+            type="text"                                 <!-- Text input type -->
+            id="city-input"                             <!-- JavaScript element identifier for city queries -->
+            placeholder="Search any global city, trail hub, or destination..." <!-- Descriptive placeholder text -->
+            autocomplete="off"                          <!-- Prevents conflicting default browser autocomplete -->
+            aria-label="City search input"              <!-- Accessibility label for screen readers -->
+          </input>                                            <!-- Closing input tag -->
+          <button type="button" id="clear-btn" class="btn-icon" title="Clear text">✕</button> <!-- Button to erase input content -->
+          <button type="button" id="fav-btn" class="btn-icon" title="Save this city to favorites">⭐</button> <!-- Favorites bookmark button -->
+          <button type="submit" id="search-btn" class="btn-primary">Search</button> <!-- Primary submit action button -->
+          <button type="button" id="location-btn" class="btn-secondary" title="Use current GPS position">📍</button> <!-- Geolocation trigger button -->
+        </div>                                          <!-- Closing input group -->
+      </form>                                           <!-- Closing search form -->
+
+      <!-- Recent & Saved City Shortcuts Toolbar -->
+      <div class="shortcuts-bar">                       <!-- Quick navigation row for bookmarked and popular destinations -->
+        <div class="shortcuts-row" id="favorites-container"> <!-- Container holding dynamically saved favorite city buttons -->
+          <span class="shortcuts-label">Favorites:</span> <!-- Label indicating user-starred cities -->
+          <div id="favorites-list" class="chips-wrap"></div> <!-- Dynamically populated favorite chips list -->
+        </div>                                          <!-- Closing favorites row -->
+
+        <div class="shortcuts-row">                     <!-- Pre-set popular cities shortcut row -->
+          <span class="shortcuts-label">Trending:</span> <!-- Label indicating trending cities -->
+          <div class="chips-wrap">                      <!-- Container wrapping city chips with flex wrap -->
+            <button class="chip" data-city="Tokyo">Tokyo</button>         <!-- Fast shortcut pill for Tokyo -->
+            <button class="chip" data-city="Denver">Denver (Rockies)</button> <!-- Trail mountain destination -->
+            <button class="chip" data-city="Interlaken">Interlaken (Alps)</button> <!-- Alpine hiking hub -->
+            <button class="chip" data-city="New York">New York</button>   <!-- Fast shortcut pill for New York -->
+            <button class="chip" data-city="London">London</button>       <!-- Fast shortcut pill for London -->
+            <button class="chip" data-city="Sydney">Sydney</button>       <!-- Fast shortcut pill for Sydney -->
+          </div>                                        <!-- Closing chips wrap -->
+        </div>                                          <!-- Closing shortcuts row -->
+      </div>                                            <!-- Closing shortcuts bar -->
+    </section>                                          <!-- Closing search section -->
+
+    <!-- Error & Status Notification Banner -->
+    <div id="error-box" class="alert-box hidden" role="alert"> <!-- Dismissible alert box for error messages -->
+      <span class="alert-icon">⚠️</span>                <!-- Warning triangle icon -->
+      <span id="error-message">Location not found.</span> <!-- Dynamic text displaying exact error message -->
+    </div>                                              <!-- Closing error box -->
+
+    <!-- Loading State Visualizer -->
+    <div id="loading-spinner" class="loading-container hidden"> <!-- Displayed during active asynchronous API calls -->
+      <div class="spinner"></div>                       <!-- CSS-animated spinning gradient ring -->
+      <p class="loading-text">Analyzing atmosphere, trail safety & wardrobe metrics...</p> <!-- Informational loading text -->
+    </div>                                              <!-- Closing loading visualizer -->
+
+    <!-- Main Dynamic Weather Dashboard -->
+    <main id="weather-card" class="weather-dashboard hidden"> <!-- Dashboard container revealed once data is loaded -->
+
+      <!-- Primary Current Weather Hero Card -->
+      <section class="card current-weather-card">       <!-- Glassmorphic hero card summarizing live atmospheric status -->
+        <div class="current-header">                    <!-- Top metadata row inside hero card -->
+          <div>                                         <!-- City name and territorial subtitle block -->
+            <div class="city-title-row">                <!-- Row aligning city name with favorite star toggle -->
+              <h2 id="city-name" class="city-name">--</h2> <!-- Dynamic city name heading -->
+              <button id="star-city-btn" class="star-toggle" title="Add to favorites">☆</button> <!-- Interactive star toggle -->
+            </div>                                      <!-- Closing city title row -->
+            <p id="country-name" class="country-name">--</p> <!-- Country or regional subdivision name -->
+          </div>                                        <!-- Closing location text block -->
+          <div class="header-badges">                   <!-- Container for date badge and live condition pill -->
+            <span id="current-date" class="badge">--</span> <!-- Formatted live date badge -->
+            <span id="day-night-badge" class="badge badge-accent">Daytime</span> <!-- Daytime or Nighttime indicator badge -->
+          </div>                                        <!-- Closing header badges -->
+        </div>                                          <!-- Closing current header -->
+
+        <div class="current-body">                      <!-- Center body section displaying weather visual and temperature -->
+          <div class="weather-visual">                  <!-- Weather icon and condition text container -->
+            <span id="weather-icon" class="weather-large-icon pulse">☀️</span> <!-- Animated large weather condition icon -->
+            <span id="weather-desc" class="weather-desc">Clear Sky</span> <!-- Human-readable condition description -->
+          </div>                                        <!-- Closing weather visual -->
+
+          <div class="temperature-area">                <!-- Temperature numbers and perceived comfort reading -->
+            <div class="temp-display">                  <!-- Large current temperature value and unit -->
+              <span id="current-temp" class="temp-value">--</span> <!-- Large bold temperature value -->
+              <span id="current-temp-unit" class="temp-unit">°C</span> <!-- Temperature unit symbol -->
+            </div>                                      <!-- Closing temp display -->
+            <p class="feels-like">                      <!-- Perceived feels-like thermal metric -->
+              Feels like <span id="feels-like-temp">--</span><span class="sub-unit">°C</span> <!-- Dynamic feels-like number -->
+            </p>                                        <!-- Closing feels-like text -->
+          </div>                                        <!-- Closing temperature area -->
+        </div>                                          <!-- Closing current body -->
+
+        <!-- AI Voice Weather Summary Snippet -->
+        <div class="voice-summary-bar">                 <!-- Informative AI-generated spoken summary snippet -->
+          <span class="ai-sparkle">✨</span>             <!-- Sparkle icon indicating AI intelligence -->
+          <p id="weather-summary-text" class="summary-text">Loading personalized briefing...</p> <!-- Spoken weather summary line -->
+        </div>                                          <!-- Closing voice summary bar -->
+      </section>                                        <!-- Closing hero weather card -->
+
+      <!-- ==================================================================
+           UNIQUE FEATURE 1: SMART WARDROBE & DRESSING GUIDE ("WHAT TO WEAR")
+           ================================================================== -->
+      <section class="card outfit-section">             <!-- Dedicated card delivering weather-responsive outfit recommendations -->
+        <div class="section-title-row">                 <!-- Header row inside wardrobe card -->
+          <div class="section-title-group">             <!-- Grouping icon and title -->
+            <span class="section-badge-icon">👗</span>   <!-- Wardrobe icon -->
+            <h3 class="section-heading">Smart Wardrobe Guide (What to Wear Today)</h3> <!-- Heading -->
+          </div>                                        <!-- Closing title group -->
+          <span id="outfit-tag" class="stat-pill outfit-pill">Analyzing Layers...</span> <!-- Dynamic category pill badge -->
+        </div>                                          <!-- Closing header row -->
+
+        <p id="outfit-advice-summary" class="outfit-summary-text">Computing personalized outfit recommendations based on temperature and wind...</p> <!-- Detailed outfit summary advice text -->
+
+        <!-- Outfit Items Grid Breakdown -->
+        <div class="outfit-grid">                       <!-- 4-column responsive grid breaking down garments -->
+
+          <!-- Item 1: Upper Body & Layering -->
+          <div class="outfit-item">                     <!-- Card tile for upper clothing -->
+            <span id="outfit-top-icon" class="outfit-icon">🧥</span> <!-- Dynamic icon representing top clothing layer -->
+            <div class="outfit-info">                   <!-- Container for label and recommendation -->
+              <span class="outfit-label">Upper Body</span> <!-- Clothing section label -->
+              <span id="outfit-top-val" class="outfit-val">--</span> <!-- Dynamic recommendation text -->
+            </div>                                      <!-- Closing outfit info -->
+          </div>                                        <!-- Closing outfit item -->
+
+          <!-- Item 2: Lower Body & Pants -->
+          <div class="outfit-item">                     <!-- Card tile for bottom clothing -->
+            <span id="outfit-bottom-icon" class="outfit-icon">👖</span> <!-- Dynamic icon representing bottom wear -->
+            <div class="outfit-info">                   <!-- Container for label and recommendation -->
+              <span class="outfit-label">Lower Body</span> <!-- Clothing section label -->
+              <span id="outfit-bottom-val" class="outfit-val">--</span> <!-- Dynamic recommendation text -->
+            </div>                                      <!-- Closing outfit info -->
+          </div>                                        <!-- Closing outfit item -->
+
+          <!-- Item 3: Footwear -->
+          <div class="outfit-item">                     <!-- Card tile for footwear -->
+            <span id="outfit-shoes-icon" class="outfit-icon">👟</span> <!-- Dynamic icon representing shoes/boots -->
+            <div class="outfit-info">                   <!-- Container for label and recommendation -->
+              <span class="outfit-label">Footwear</span> <!-- Clothing section label -->
+              <span id="outfit-shoes-val" class="outfit-val">--</span> <!-- Dynamic recommendation text -->
+            </div>                                      <!-- Closing outfit info -->
+          </div>                                        <!-- Closing outfit item -->
+
+          <!-- Item 4: Key Accessories (Umbrella, Hat, Sunglasses) -->
+          <div class="outfit-item">                     <!-- Card tile for daily accessories -->
+            <span id="outfit-acc-icon" class="outfit-icon">🕶️</span> <!-- Dynamic icon representing accessories -->
+            <div class="outfit-info">                   <!-- Container for label and recommendation -->
+              <span class="outfit-label">Accessories</span> <!-- Clothing section label -->
+              <span id="outfit-acc-val" class="outfit-val">--</span> <!-- Dynamic recommendation text -->
+            </div>                                      <!-- Closing outfit info -->
+          </div>                                        <!-- Closing outfit item -->
+
+        </div>                                          <!-- Closing outfit grid -->
+      </section>                                        <!-- Closing smart wardrobe section -->
+
+      <!-- ==================================================================
+           UNIQUE FEATURE 2: HIKING & OUTDOOR TRAIL SAFETY ADVISOR
+           ================================================================== -->
+      <section class="card hiking-section">             <!-- Dedicated card evaluating real-time hiking safety index -->
+        <div class="section-title-row">                 <!-- Header row inside hiking card -->
+          <div class="section-title-group">             <!-- Grouping icon and title -->
+            <span class="section-badge-icon">🥾</span>   <!-- Hiking boot icon -->
+            <h3 class="section-heading">Hiking & Trail Safety Guide</h3> <!-- Section title -->
+          </div>                                        <!-- Closing title group -->
+          <div class="hiking-status-badge-wrap">        <!-- Status badge wrapper -->
+            <span id="hiking-status-pill" class="stat-pill hiking-safe">Evaluating Safety...</span> <!-- Real-time safety rating badge -->
+          </div>                                        <!-- Closing status badge wrapper -->
+        </div>                                          <!-- Closing header row -->
+
+        <!-- Trail Safety Score Meter Card -->
+        <div class="hiking-meter-card">                 <!-- Elevated container displaying overall trail rating -->
+          <div class="hiking-score-area">               <!-- Flex container aligning circular score and verdict -->
+            <div class="hiking-score-circle">           <!-- Circular score container -->
+              <span id="hiking-score-num" class="score-number">--</span> <!-- Numerical trail score (0-100) -->
+              <span class="score-max">/100</span>       <!-- Maximum score baseline -->
+            </div>                                      <!-- Closing score circle -->
+            <div class="hiking-score-desc">             <!-- Text verdict container -->
+              <h4 id="hiking-verdict-title" class="verdict-title">Assessing Conditions...</h4> <!-- Verdict headline -->
+              <p id="hiking-verdict-text" class="verdict-desc">Analyzing atmospheric data for outdoor trail safety...</p> <!-- Full verdict explanation -->
+            </div>                                      <!-- Closing score desc -->
+          </div>                                        <!-- Closing hiking score area -->
+        </div>                                          <!-- Closing hiking meter card -->
+
+        <!-- Trail Environmental Hazard Breakdown Matrix -->
+        <div class="hiking-factors-grid">               <!-- 4-tile grid assessing individual outdoor hazards -->
+
+          <!-- Factor 1: Trail Mud & Slippage -->
+          <div class="hiking-factor-card">              <!-- Factor tile for mud and rain hazard -->
+            <div class="factor-header">                 <!-- Header of factor tile -->
+              <span class="factor-icon">🌧️</span>       <!-- Rain/mud icon -->
+              <span class="factor-title">Trail Mud & Slippage</span> <!-- Factor title -->
+            </div>                                      <!-- Closing factor header -->
+            <span id="hazard-mud-val" class="factor-status low-risk">Low Risk (Dry)</span> <!-- Dynamic mud hazard readout -->
+          </div>                                        <!-- Closing factor card -->
+
+          <!-- Factor 2: Ridge Wind Exposure -->
+          <div class="hiking-factor-card">              <!-- Factor tile for wind risk on exposed ridges -->
+            <div class="factor-header">                 <!-- Header of factor tile -->
+              <span class="factor-icon">💨</span>       <!-- Wind icon -->
+              <span class="factor-title">Ridge Wind Factor</span> <!-- Factor title -->
+            </div>                                      <!-- Closing factor header -->
+            <span id="hazard-wind-val" class="factor-status low-risk">Gentle Breezes</span> <!-- Dynamic wind hazard readout -->
+          </div>                                        <!-- Closing factor card -->
+
+          <!-- Factor 3: Lightning & Thunderstorm Risk -->
+          <div class="hiking-factor-card">              <!-- Factor tile for severe storm & lightning danger -->
+            <div class="factor-header">                 <!-- Header of factor tile -->
+              <span class="factor-icon">⚡</span>       <!-- Lightning bolt icon -->
+              <span class="factor-title">Lightning Risk</span> <!-- Factor title -->
+            </div>                                      <!-- Closing factor header -->
+            <span id="hazard-storm-val" class="factor-status low-risk">Zero Risk</span> <!-- Dynamic lightning hazard readout -->
+          </div>                                        <!-- Closing factor card -->
+
+          <!-- Factor 4: Daylight Trail Safety Window -->
+          <div class="hiking-factor-card">              <!-- Factor tile for daylight remaining before sunset -->
+            <div class="factor-header">                 <!-- Header of factor tile -->
+              <span class="factor-icon">⏳</span>       <!-- Hourglass icon indicating remaining time -->
+              <span class="factor-title">Daylight Window</span> <!-- Factor title -->
+            </div>                                      <!-- Closing factor header -->
+            <span id="hazard-daylight-val" class="factor-status low-risk">-- Hours Left</span> <!-- Dynamic daylight hours readout -->
+          </div>                                        <!-- Closing factor card -->
+
+        </div>                                          <!-- Closing hiking factors grid -->
+
+        <!-- Recommended Trail Gear Checklist for the Day -->
+        <div class="trail-gear-box">                    <!-- Container for gear recommendations -->
+          <span class="gear-title">🎒 Recommended Trail Essentials for Today:</span> <!-- Title for checklist -->
+          <div id="trail-gear-list" class="gear-pills-list"> <!-- Dynamically injected list of equipment tags -->
+            <!-- Injected via wr.js -->
+          </div>                                        <!-- Closing gear pills list -->
+        </div>                                          <!-- Closing trail gear box -->
+      </section>                                        <!-- Closing hiking section -->
+
+      <!-- 24-Hour Hourly Timeline Forecast Carousel -->
+      <section class="card hourly-section">             <!-- Glassmorphic horizontal carousel for upcoming 24 hours -->
+        <div class="section-title-row">                 <!-- Section title bar with navigation hints -->
+          <h3 class="section-heading">Hourly Forecast (Next 24 Hours)</h3> <!-- Section title -->
+          <span class="scroll-hint">‹ Scroll Horizontally ›</span> <!-- Visual hint that user can scroll sideways -->
+        </div>                                          <!-- Closing title row -->
+        <div id="hourly-track" class="hourly-track">    <!-- Scrollable track container dynamically populated by wr.js -->
+          <!-- Injected via JavaScript -->
+        </div>                                          <!-- Closing hourly track -->
+      </section>                                        <!-- Closing hourly forecast section -->
+
+      <!-- Advanced Meteorological & Environmental Grid -->
+      <section class="metrics-grid">                    <!-- Multi-card responsive grid for deep atmospheric stats -->
+
+        <!-- Card 1: Air Quality Index (AQI) -->
+        <div class="metric-card">                       <!-- Environmental card for European & US AQI -->
+          <div class="metric-card-header">              <!-- Top header of metric card -->
+            <span class="metric-card-icon">🍃</span>    <!-- Leaf emoji representing air quality -->
+            <span class="metric-card-title">Air Quality</span> <!-- Metric title -->
+          </div>                                        <!-- Closing card header -->
+          <div class="metric-card-body">                <!-- Body of metric card -->
+            <div class="metric-main-stat">              <!-- Primary large stat display -->
+              <span id="aqi-val" class="stat-number">--</span> <!-- Numerical US AQI score -->
+              <span id="aqi-status" class="stat-pill aqi-good">Good</span> <!-- Color-coded textual quality tier -->
+            </div>                                      <!-- Closing main stat -->
+            <p class="metric-desc">PM2.5: <span id="pm25-val">--</span> µg/m³</p> <!-- Fine particulate matter concentration -->
+          </div>                                        <!-- Closing card body -->
+        </div>                                          <!-- Closing metric card -->
+
+        <!-- Card 2: UV Solar Radiation Index -->
+        <div class="metric-card">                       <!-- Solar UV index card -->
+          <div class="metric-card-header">              <!-- Metric card header -->
+            <span class="metric-card-icon">☀️</span>    <!-- Sun emoji representing UV radiation -->
+            <span class="metric-card-title">UV Index</span> <!-- Metric title -->
+          </div>                                        <!-- Closing card header -->
+          <div class="metric-card-body">                <!-- Body of metric card -->
+            <div class="metric-main-stat">              <!-- Main stat value -->
+              <span id="uv-val" class="stat-number">--</span> <!-- Maximum UV index score -->
+              <span id="uv-status" class="stat-pill uv-low">Low</span> <!-- Categorical UV risk indicator -->
+            </div>                                      <!-- Closing main stat -->
+            <div class="uv-bar-track">                  <!-- Visual progress meter bar track -->
+              <div id="uv-bar-fill" class="uv-bar-fill" style="width: 20%;"></div> <!-- Color fill of UV scale -->
+            </div>                                      <!-- Closing UV bar track -->
+          </div>                                        <!-- Closing card body -->
+        </div>                                          <!-- Closing metric card -->
+
+        <!-- Card 3: Wind Velocity & Dynamic Compass -->
+        <div class="metric-card">                       <!-- Wind speed and directional angle card -->
+          <div class="metric-card-header">              <!-- Metric card header -->
+            <span class="metric-card-icon">🧭</span>    <!-- Compass emoji for wind direction -->
+            <span class="metric-card-title">Wind & Gusts</span> <!-- Metric title -->
+          </div>                                        <!-- Closing card header -->
+          <div class="metric-card-body wind-body">      <!-- Special flex container for wind stats -->
+            <div class="compass-dial">                  <!-- Circular compass dial graphic -->
+              <div id="compass-needle" class="compass-needle">▲</div> <!-- Rotating arrow needle pointing wind angle -->
+            </div>                                      <!-- Closing compass dial -->
+            <div class="wind-info">                     <!-- Numerical wind readouts -->
+              <span id="wind-speed" class="stat-number">-- km/h</span> <!-- Formatted wind speed -->
+              <span id="wind-direction-text" class="metric-desc">Direction: --°</span> <!-- Direction angle and cardinal compass heading -->
+            </div>                                      <!-- Closing wind info -->
+          </div>                                        <!-- Closing card body -->
+        </div>                                          <!-- Closing metric card -->
+
+        <!-- Card 4: Relative Humidity & Dew Point -->
+        <div class="metric-card">                       <!-- Humidity and moisture card -->
+          <div class="metric-card-header">              <!-- Card header -->
+            <span class="metric-card-icon">💧</span>    <!-- Water droplet emoji -->
+            <span class="metric-card-title">Humidity</span> <!-- Metric title -->
+          </div>                                        <!-- Closing card header -->
+          <div class="metric-card-body">                <!-- Card body -->
+            <div class="metric-main-stat">              <!-- Primary stat -->
+              <span id="humidity-val" class="stat-number">--%</span> <!-- Measured humidity percentage -->
+            </div>                                      <!-- Closing main stat -->
+            <p id="humidity-desc" class="metric-desc">Comfortable moisture levels</p> <!-- Subjective comfort description -->
+          </div>                                        <!-- Closing card body -->
+        </div>                                          <!-- Closing metric card -->
+
+        <!-- Card 5: Sunrise & Sunset Celestial Tracker -->
+        <div class="metric-card">                       <!-- Sunlight and daylight cycle card -->
+          <div class="metric-card-header">              <!-- Card header -->
+            <span class="metric-card-icon">🌅</span>    <!-- Sunrise over horizon emoji -->
+            <span class="metric-card-title">Sun Cycle</span> <!-- Metric title -->
+          </div>                                        <!-- Closing card header -->
+          <div class="metric-card-body sun-cycle-body"> <!-- Flex container for sunrise & sunset timings -->
+            <div class="sun-time-item">                 <!-- Morning sunrise block -->
+              <span class="sun-icon">↑🌅</span>         <!-- Upward arrow and sunrise symbol -->
+              <div>                                     <!-- Time text block -->
+                <span class="sun-label">Sunrise</span>  <!-- Label -->
+                <span id="sunrise-val" class="sun-val">--:--</span> <!-- Formatted sunrise clock time -->
+              </div>                                    <!-- Closing time text block -->
+            </div>                                      <!-- Closing sun time item -->
+            <div class="sun-time-item">                 <!-- Evening sunset block -->
+              <span class="sun-icon">↓🌇</span>         <!-- Downward arrow and sunset symbol -->
+              <div>                                     <!-- Time text block -->
+                <span class="sun-label">Sunset</span>   <!-- Label -->
+                <span id="sunset-val" class="sun-val">--:--</span> <!-- Formatted sunset clock time -->
+              </div>                                    <!-- Closing time text block -->
+            </div>                                      <!-- Closing sun time item -->
+          </div>                                        <!-- Closing card body -->
+        </div>                                          <!-- Closing metric card -->
+
+        <!-- Card 6: Atmospheric Pressure & Visibility -->
+        <div class="metric-card">                       <!-- Barometric pressure and line of sight visibility -->
+          <div class="metric-card-header">              <!-- Card header -->
+            <span class="metric-card-icon">👁️</span>    <!-- Eye emoji indicating optical visibility -->
+            <span class="metric-card-title">Pressure & Visibility</span> <!-- Metric title -->
+          </div>                                        <!-- Closing card header -->
+          <div class="metric-card-body">                <!-- Card body -->
+            <div class="dual-metric">                   <!-- Stacked layout for two complementary measurements -->
+              <p>Pressure: <strong id="pressure-val">-- hPa</strong></p> <!-- Barometric air pressure in hectopascals -->
+              <p>Visibility: <strong id="visibility-val">-- km</strong></p> <!-- Optical line-of-sight distance -->
+            </div>                                      <!-- Closing dual metric -->
+          </div>                                        <!-- Closing card body -->
+        </div>                                          <!-- Closing metric card -->
+
+      </section>                                        <!-- Closing metrics grid -->
+
+      <!-- 7-Day Extended Outlook Forecast -->
+      <section class="card forecast-section">           <!-- Glassmorphic container for full weekly weather outlook -->
+        <h3 class="section-heading">7-Day Extended Outlook</h3> <!-- Section title -->
+        <div id="forecast-cards" class="forecast-cards-container"> <!-- Grid container populated dynamically with daily cards -->
+          <!-- Injected via JavaScript -->
+        </div>                                          <!-- Closing forecast cards container -->
+      </section>                                        <!-- Closing forecast section -->
+
+    </main>                                             <!-- Closing main weather dashboard -->
+
+    <!-- Application Footer with Attribution -->
+    <footer class="app-footer">                         <!-- Bottom footer containing data source credits -->
+      <p>Data powered by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo Weather & Air Quality APIs</a></p> <!-- Hyperlink to Open-Meteo -->
+      <p class="copyright">SkyCast PRO • Engineered with HTML5 Canvas, CSS3 Glassmorphism & Vanilla JavaScript</p> <!-- Technology credits -->
+    </footer>                                           <!-- Closing application footer -->
+
+  </div>                                                <!-- Closing app container wrapper -->
+
+  <!-- Application Logic JavaScript -->
+  <script src="wr.js"></script>                         <!-- Links JavaScript file managing API requests, animations & interactions -->
+</body>                                                 <!-- Closing body tag -->
+</html>                                                 <!-- Closing html root tag -->
