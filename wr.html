@@ -5,10 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Responsive viewport configuration for all screen sizes -->
   <title>SkyCast PRO | Advanced Weather, Hiking Safety & Outfit Intelligence</title> <!-- Professional title for browser tab -->
 
+  <!-- SECURITY: Content Security Policy blocks inline scripts and restricts resource origins -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src https://geocoding-api.open-meteo.com https://api.open-meteo.com https://air-quality-api.open-meteo.com; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self';">
+  <!-- SECURITY: Hint for MIME sniffing protection (configure as HTTP header in production hosting) -->
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <!-- SECURITY: Controls how much referrer information is sent with outgoing requests (privacy hardening) -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
   <!-- Google Fonts: Inter font family for typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com"> <!-- Pre-connects domain for Google Web Fonts -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <!-- Pre-connects static font CDN securely -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Loads weights from 300 to 800 -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous"> <!-- Loads weights from 300 to 800 safely -->
 
   <!-- Application CSS Stylesheet -->
   <link rel="stylesheet" href="wr.css">                 <!-- Connects external stylesheet containing styling rules -->
@@ -49,16 +56,18 @@
 
     <!-- Search & Location Section -->
     <section class="search-section">                    <!-- Interactive search bar and filter controls -->
-      <form id="search-form" class="search-form" onsubmit="return false;"> <!-- Form preventing unwanted page refreshes -->
+      <form id="search-form" class="search-form">       <!-- Form handled safely via addEventListener in wr.js -->
         <div class="search-input-group">                <!-- Unified input field and button wrapper with glass effect -->
           <span class="search-icon">🔍</span>           <!-- Magnifying glass icon -->
-          <input                                        <!-- Search input field -->
-            type="text"                                 <!-- Text input type -->
-            id="city-input"                             <!-- JavaScript element identifier for city queries -->
-            placeholder="Search any global city, trail hub, or destination..." <!-- Descriptive placeholder text -->
-            autocomplete="off"                          <!-- Prevents conflicting default browser autocomplete -->
-            aria-label="City search input"              <!-- Accessibility label for screen readers -->
-          </input>                                            <!-- Closing input tag -->
+          <input                                        
+            type="text"                                 
+            id="city-input"                             
+            placeholder="Search any global city, trail hub, or destination..."
+            maxlength="100"                             
+            inputmode="search"                          
+            autocomplete="off"                          
+            aria-label="City search input"              
+          >                                             <!-- Self-closing void input with max length and mobile search keyboard -->
           <button type="button" id="clear-btn" class="btn-icon" title="Clear text">✕</button> <!-- Button to erase input content -->
           <button type="button" id="fav-btn" class="btn-icon" title="Save this city to favorites">⭐</button> <!-- Favorites bookmark button -->
           <button type="submit" id="search-btn" class="btn-primary">Search</button> <!-- Primary submit action button -->

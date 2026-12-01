@@ -87,6 +87,59 @@ let animationFrameId    = null;                                             // H
 let isSpeaking          = false;                                            // Flag indicating whether voice narration is actively speaking
 
 // ==========================================================================
+// 2B. CLIENT-SIDE SECURITY, SANITIZATION & RATE LIMITING HELPERS
+// ==========================================================================
+const MAX_CITY_LENGTH         = 100;                                        // Maximum permitted city query character length
+const MAX_FAVORITE_CITY_LEN   = 80;                                         // Maximum character length for stored favorite city names
+const MAX_FAVORITES           = 20;                                         // Cap on stored favorite cities to prevent localStorage bloat
+const RATE_LIMIT_MAX_REQUESTS = 5;                                          // Maximum allowed API search bursts within time window
+const RATE_LIMIT_WINDOW_MS    = 10000;                                      // Sliding rate-limit window duration in milliseconds (10 seconds)
+const DEFAULT_FAVORITES       = ['Tokyo', 'Interlaken', 'Denver'];          // Safe default favorite destinations
+const CITY_WHITELIST_REGEX    = /^[\p{L}\p{M}\s\-.,'’]+$/u;                 // Allows international letters, spaces, hyphens, periods, commas, apostrophes
+let searchRequestTimestamps   = [];                                         // Tracks recent search request timestamps for rate limiting
+
+/**
+ * Strips HTML tags, control characters, and trims length from raw city text
+ * @param {unknown} rawInput - Raw user or storage input value
+ * @param {number} maxLen - Maximum allowed string length
+ * @returns {string} Sanitized plain-text string
+ */
+function sanitizeCityInput(rawInput, maxLen = MAX_CITY_LENGTH) {
+  if (typeof rawInput !== 'string') return '';                              // Rejects non-string inputs immediately
+  return rawInput
+    .replace(/<[^>]*>/g, '')                                                // Strips any embedded HTML or script tags
+    .replace(/[<>]/g, '')                                                   // Removes stray angle brackets to block partial tag injection
+    .replace(/[\u0000-\u001F\u007F]/g, '')                                  // Strips invisible ASCII control characters
+    .trim()                                                                 // Removes leading and trailing whitespace
+    .slice(0, maxLen);                                                      // Enforces strict maximum length limit
+}
+
+/**
+ * Validates that a sanitized city string contains only safe destination characters
+ * @param {string} city - Sanitized city string
+ * @returns {boolean} True if city matches character whitelist
+ */
+function isValidCityName(city) {
+  return typeof city === 'string' && city.length > 0 && CITY_WHITELIST_REGEX.test(city); // Verifies non-empty string matches safe city characters
+}
+
+/**
+ * Enforces a client-side sliding-window rate limit for API search requests
+ * @returns {boolean} True if request is permitted, false if rate-limited
+ */
+function checkRateLimit() {
+  const now = Date.now();                                                   // Captures current timestamp in milliseconds
+  searchRequestTimestamps = searchRequestTimestamps.filter(                 // Prunes expired request timestamps outside active window
+    ts => (now - ts) < RATE_LIMIT_WINDOW_MS                                 // Retains timestamps recorded within the last 10 seconds
+  );                                                                        // Closing filter callback
+  if (searchRequestTimestamps.length >= RATE_LIMIT_MAX_REQUESTS) {          // Checks whether burst limit has been reached
+    return false;                                                           // Blocks excess request until window cools down
+  }                                                                         // Closing limit check
+  searchRequestTimestamps.push(now);                                        // Records current request timestamp
+  return true;                                                              // Permits request execution
+}
+
+// ==========================================================================
 // 3. WMO WEATHER CODE METADATA & THEME MAPPINGS
 // ==========================================================================
 const weatherCodeMap = {
@@ -292,23 +345,44 @@ function formatClockTime(isoString) {
 // ==========================================================================
 
 /**
- * Loads saved favorite cities from localStorage
+ * Loads, validates, and sanitizes saved favorite cities from localStorage
  */
 function loadFavorites() {
   try {                                                                     // Enters try block for safe JSON parsing
     const stored = localStorage.getItem('skycast_favorites');               // Reads stored favorites string from localStorage
-    favoriteCities = stored ? JSON.parse(stored) : ['Tokyo', 'Interlaken', 'Denver']; // Parses JSON or applies trail-ready defaults
-  } catch (e) {                                                             // Fallback on JSON parse errors
-    favoriteCities = ['Tokyo', 'Interlaken', 'Denver'];                     // Resets to default city favorites
+    if (!stored) {                                                          // Checks if no favorites were stored yet
+      favoriteCities = [...DEFAULT_FAVORITES];                              // Applies trail-ready default cities
+    } else {                                                                // Parses and validates existing stored favorites
+      const parsed = JSON.parse(stored);                                    // Parses JSON payload from localStorage
+      if (!Array.isArray(parsed)) {                                         // Rejects corrupted non-array localStorage data
+        favoriteCities = [...DEFAULT_FAVORITES];                            // Resets to safe default cities
+      } else {                                                              // Filters and sanitizes each stored city entry
+        const sanitized = [];                                               // Accumulator for validated unique cities
+        for (const entry of parsed) {                                       // Iterates over raw parsed entries
+          const clean = sanitizeCityInput(entry, MAX_FAVORITE_CITY_LEN);    // Strips HTML and enforces max 80 char length
+          if (isValidCityName(clean) && !sanitized.includes(clean)) {       // Accepts only valid, non-duplicate city names
+            sanitized.push(clean);                                          // Appends validated city to list
+          }                                                                 // Closing validity check
+          if (sanitized.length >= MAX_FAVORITES) break;                     // Enforces strict cap of 20 favorite cities
+        }                                                                   // Closing entry validation loop
+        favoriteCities = sanitized;                                         // Assigns sanitized favorites array
+      }                                                                     // Closing array type check
+    }                                                                       // Closing stored check
+  } catch (e) {                                                             // Fallback on JSON parse or localStorage access errors
+    favoriteCities = [...DEFAULT_FAVORITES];                                // Resets to safe default city favorites
   }                                                                         // Closing try/catch block
   renderFavoriteChips();                                                    // Renders favorite pills onto the shortcuts toolbar
 }
 
 /**
- * Persists favorite cities array into localStorage
+ * Persists favorite cities array into localStorage safely
  */
 function saveFavorites() {
-  localStorage.setItem('skycast_favorites', JSON.stringify(favoriteCities)); // Converts array to JSON and stores in localStorage
+  try {                                                                     // Wraps storage write to guard against quota or privacy errors
+    localStorage.setItem('skycast_favorites', JSON.stringify(favoriteCities)); // Converts array to JSON and stores in localStorage
+  } catch (e) {                                                             // Handles storage quota exceeded or blocked storage errors
+    showError('Could not save favorites to browser storage.');              // Informs user gracefully without crashing app
+  }                                                                         // Closing try/catch block
   renderFavoriteChips();                                                    // Refreshes rendered favorite chips
 }
 
@@ -317,14 +391,22 @@ function saveFavorites() {
  * @param {string} city - Target city name
  */
 function toggleFavorite(city) {
-  if (!city || city === '--') return;                                       // Ignores blank or placeholder city names
-  const index = favoriteCities.indexOf(city);                               // Finds index of city in favorites array
+  const cleanCity = sanitizeCityInput(city, MAX_FAVORITE_CITY_LEN);         // Sanitizes and caps city name before storing
+  if (!isValidCityName(cleanCity) || cleanCity === '--') {                  // Ignores blank, placeholder, or invalid city names
+    showError('Please enter a valid city name before bookmarking.');        // Alerts user of invalid bookmark input
+    return;                                                                 // Halts execution
+  }                                                                         // Closing validation check
+  const index = favoriteCities.indexOf(cleanCity);                          // Finds index of sanitized city in favorites array
   if (index > -1) {                                                         // If city is already in favorites
     favoriteCities.splice(index, 1);                                        // Removes city from favorites array
     starCityBtn.classList.remove('active');                                 // Turns off star button golden active class
     starCityBtn.textContent = '☆';                                          // Restores empty star symbol
   } else {                                                                  // If city is not yet favorited
-    favoriteCities.push(city);                                              // Appends city to favorites array
+    if (favoriteCities.length >= MAX_FAVORITES) {                           // Checks whether favorites cap (20) has been reached
+      showError(`Maximum of ${MAX_FAVORITES} favorite cities reached.`);    // Notifies user of favorites storage limit
+      return;                                                               // Prevents adding beyond storage cap
+    }                                                                       // Closing cap check
+    favoriteCities.push(cleanCity);                                         // Appends sanitized city to favorites array
     starCityBtn.classList.add('active');                                    // Adds golden active class to star button
     starCityBtn.textContent = '★';                                          // Sets solid star symbol
   }                                                                         // Closing if/else block
@@ -332,14 +414,15 @@ function toggleFavorite(city) {
 }
 
 /**
- * Renders favorite city buttons into the shortcuts toolbar
+ * Renders favorite city buttons safely using textContent to prevent XSS
  */
 function renderFavoriteChips() {
-  favoritesList.innerHTML = '';                                             // Empties previous favorite chips in DOM
-  favoriteCities.forEach(city => {                                          // Loops through each favorite city name
+  favoritesList.replaceChildren();                                          // Clears previous favorite chips safely without innerHTML
+  favoriteCities.forEach(city => {                                          // Loops through each validated favorite city name
     const chip = document.createElement('button');                          // Creates button element for chip
+    chip.type = 'button';                                                   // Explicitly sets button type to prevent form submission
     chip.className = 'chip chip-fav';                                       // Assigns styling classes including gold favorite border
-    chip.innerHTML = `⭐ ${city}`;                                          // Injects star icon and city name
+    chip.textContent = `⭐ ${city}`;                                        // Safely sets textContent (auto-escapes HTML to block XSS)
     chip.addEventListener('click', () => {                                  // Attaches click listener to favorite chip
       cityInput.value = city;                                               // Injects city into search input box
       searchWeather(city);                                                  // Automatically executes weather search
@@ -580,7 +663,8 @@ function speakWeatherBriefing() {
   }                                                                         // Closing active speech check
 
   if (!cachedWeatherData) return;                                           // Exits if no weather dataset is available yet
-  const city = cachedWeatherData.city;                                      // Retrieves active city name
+  const rawCity = cachedWeatherData.city;                                   // Retrieves active city name
+  const city = sanitizeCityInput(rawCity, MAX_CITY_LENGTH) || 'your area';  // Sanitizes city name before speech synthesis
   const current = cachedWeatherData.weather.current;                        // Retrieves current atmospheric observations
   const daily = cachedWeatherData.weather.daily;                            // Retrieves daily forecast statistics
   const info = getWeatherInfo(current.weather_code, current.is_day);        // Resolves readable condition string
@@ -598,23 +682,29 @@ function speakWeatherBriefing() {
   // Constructs natural, rich spoken narrative script
   const speechScript = `Hello! Currently in ${city}, it is ${temp} degrees ${unit} with ${info.desc}. Today will see a high of ${high} degrees and a low of ${low} degrees. Regarding attire: ${outfit.summary} For outdoor trails: ${hiking.status}. ${hiking.desc} Have a safe and wonderful day!`; // Spoken narrative script
 
-  const utterance = new SpeechSynthesisUtterance(speechScript);             // Creates speech synthesis utterance instance
-  utterance.rate = 1.0;                                                     // Normal natural speaking pace
-  utterance.pitch = 1.0;                                                    // Natural conversational pitch
-  utterance.onstart = () => {                                               // Event triggered when speech begins
-    isSpeaking = true;                                                      // Sets speaking flag to true
-    voiceBriefBtn.classList.add('speaking');                                // Adds visual pulse to voice button
-  };                                                                        // Closing onstart callback
-  utterance.onend = () => {                                                 // Event triggered when speech concludes
-    isSpeaking = false;                                                     // Resets speaking flag
-    voiceBriefBtn.classList.remove('speaking');                             // Clears visual pulse styling
-  };                                                                        // Closing onend callback
-  utterance.onerror = () => {                                               // Event triggered on speech synthesis error
-    isSpeaking = false;                                                     // Resets speaking flag
-    voiceBriefBtn.classList.remove('speaking');                             // Clears visual pulse styling
-  };                                                                        // Closing onerror callback
+  try {                                                                     // Wraps SpeechSynthesis playback for browser safety
+    const utterance = new SpeechSynthesisUtterance(speechScript);           // Creates speech synthesis utterance instance
+    utterance.rate = 1.0;                                                   // Normal natural speaking pace
+    utterance.pitch = 1.0;                                                  // Natural conversational pitch
+    utterance.onstart = () => {                                             // Event triggered when speech begins
+      isSpeaking = true;                                                    // Sets speaking flag to true
+      voiceBriefBtn.classList.add('speaking');                              // Adds visual pulse to voice button
+    };                                                                      // Closing onstart callback
+    utterance.onend = () => {                                               // Event triggered when speech concludes
+      isSpeaking = false;                                                   // Resets speaking flag
+      voiceBriefBtn.classList.remove('speaking');                           // Clears visual pulse styling
+    };                                                                      // Closing onend callback
+    utterance.onerror = () => {                                             // Event triggered on speech synthesis error
+      isSpeaking = false;                                                   // Resets speaking flag
+      voiceBriefBtn.classList.remove('speaking');                           // Clears visual pulse styling
+    };                                                                      // Closing onerror callback
 
-  window.speechSynthesis.speak(utterance);                                  // Initiates vocal playback through device speakers
+    window.speechSynthesis.speak(utterance);                                // Initiates vocal playback through device speakers
+  } catch (e) {                                                             // Handles blocked or unavailable speech synthesis
+    isSpeaking = false;                                                     // Resets speaking state cleanly
+    voiceBriefBtn.classList.remove('speaking');                             // Clears active button styling
+    showError('Voice briefing could not be played in this browser.');       // Shows safe non-technical error alert
+  }                                                                         // Closing try/catch block
 }
 
 // ==========================================================================
@@ -623,7 +713,7 @@ function speakWeatherBriefing() {
 
 /**
  * Resolves a city name to GPS coordinates via Open-Meteo Geocoding API
- * @param {string} city - User-typed city query
+ * @param {string} city - Sanitized city query
  * @returns {Promise<object>} First matching geocoded city object
  */
 async function fetchCityCoordinates(city) {
@@ -632,7 +722,7 @@ async function fetchCityCoordinates(city) {
   if (!res.ok) throw new Error('Geocoding service unavailable.');           // Throws error on HTTP failure
   const data = await res.json();                                            // Parses JSON payload
   if (!data.results || data.results.length === 0) {                         // Checks if results array is empty
-    throw new Error(`Location "${city}" could not be found.`);              // Throws friendly not found error
+    throw new Error('Location could not be found. Please check the city name and try again.'); // Throws safe generic error without reflecting user input
   }                                                                         // Closing empty check
   return data.results[0];                                                   // Returns primary geocoding result
 }
@@ -644,7 +734,7 @@ async function fetchCityCoordinates(city) {
  * @returns {Promise<object>} Complete forecast JSON response
  */
 async function fetchWeatherMetrics(lat, lon) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,visibility&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=auto`; // Complete parameter URL
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,visibility&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=auto`; // Safely encoded coordinate parameters
   const res = await fetch(url);                                             // Executes HTTP GET request
   if (!res.ok) throw new Error('Weather forecast service failed to load.'); // Throws error on HTTP failure
   return await res.json();                                                  // Returns parsed JSON forecast
@@ -658,7 +748,7 @@ async function fetchWeatherMetrics(lat, lon) {
  */
 async function fetchAirQualityMetrics(lat, lon) {
   try {                                                                     // Enters try block so air quality issues do not block weather
-    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5&timezone=auto`; // AQI URL
+    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=us_aqi,pm2_5&timezone=auto`; // Safely encoded AQI URL
     const res = await fetch(url);                                           // Executes HTTP GET request for AQI
     if (!res.ok) return null;                                               // Returns null gracefully if air quality endpoint fails
     return await res.json();                                                // Returns parsed air quality JSON
@@ -668,24 +758,33 @@ async function fetchAirQualityMetrics(lat, lon) {
 }
 
 /**
- * Master search coordinator function
+ * Master search coordinator function with input sanitization and rate limiting
  * @param {string} city - City query
  */
 async function searchWeather(city) {
-  if (!city || city.trim() === '') {                                        // Checks for blank input
+  const cleanCity = sanitizeCityInput(city, MAX_CITY_LENGTH);               // Strips HTML/control chars and caps length to 100
+  if (!cleanCity) {                                                         // Checks for blank input after sanitization
     showError('Please enter a valid city or trail destination.');           // Warns user
     return;                                                                 // Halts execution
-  }                                                                         // Closing validation check
+  }                                                                         // Closing empty check
+  if (!isValidCityName(cleanCity)) {                                        // Validates against city name character whitelist
+    showError('City name contains invalid characters. Use letters, spaces, hyphens, or periods.'); // Rejects disallowed symbols
+    return;                                                                 // Halts execution
+  }                                                                         // Closing whitelist validation
+  if (!checkRateLimit()) {                                                  // Enforces 5 requests per 10 seconds rate limit
+    showError('Too many searches. Please wait a few seconds before searching again.'); // Alerts user to slow down
+    return;                                                                 // Blocks excess API calls
+  }                                                                         // Closing rate limit check
   setLoading(true);                                                         // Displays spinner and hides cards
   try {                                                                     // Enters error-handling block
-    const geo = await fetchCityCoordinates(city.trim());                    // Resolves city to coordinates
+    const geo = await fetchCityCoordinates(cleanCity);                      // Resolves sanitized city to coordinates
     const [weatherRes, airRes] = await Promise.all([                        // Fetches weather and air quality concurrently
       fetchWeatherMetrics(geo.latitude, geo.longitude),                     // Weather promise
       fetchAirQualityMetrics(geo.latitude, geo.longitude)                   // Air quality promise
     ]);                                                                     // Closing Promise.all
     cachedWeatherData = {                                                   // Stores unified dataset in application cache
-      city: geo.name,                                                       // City name
-      country: geo.country || geo.admin1 || '',                             // Country or territorial subdivision
+      city: sanitizeCityInput(geo.name || cleanCity, MAX_CITY_LENGTH),      // Sanitizes API-returned city name defensively
+      country: sanitizeCityInput(geo.country || geo.admin1 || '', MAX_CITY_LENGTH), // Sanitizes country/region string
       weather: weatherRes,                                                  // Forecast payload
       airQuality: airRes                                                    // Air quality payload
     };                                                                      // Closing cache object creation
@@ -703,6 +802,15 @@ async function searchWeather(city) {
  * @param {number} lon - GPS longitude
  */
 async function searchByCoordinates(lat, lon) {
+  if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) { // Validates coordinate bounds
+    showError('Invalid GPS coordinates received.');                         // Rejects malformed coordinate values
+    return;                                                                 // Halts execution
+  }                                                                         // Closing coordinate validation
+  if (!checkRateLimit()) {                                                  // Applies sliding-window rate limit to GPS searches too
+    showError('Too many location requests. Please wait a few seconds.');    // Warns user
+    setLoading(false);                                                      // Ensures loading spinner is hidden
+    return;                                                                 // Halts execution
+  }                                                                         // Closing rate limit check
   setLoading(true);                                                         // Displays loading spinner
   try {                                                                     // Enters safety block
     const [weatherRes, airRes] = await Promise.all([                        // Concurrently queries weather and air quality
@@ -836,12 +944,9 @@ function renderWeather(data) {
   hazardDaylightVal.className       = `factor-status ${hiking.daylight.class}`; // Injects daylight hazard color class
 
   // Render Trail Gear Checklist Badges
-  trailGearListEl.innerHTML = '';                                           // Clears previous gear badges
+  trailGearListEl.replaceChildren();                                        // Clears previous gear badges safely without innerHTML
   hiking.gearList.forEach(item => {                                         // Loops through recommended gear items
-    const tag = document.createElement('span');                             // Creates span badge element
-    tag.className = 'gear-tag';                                             // Assigns styling class
-    tag.textContent = item;                                                 // Injects gear item description
-    trailGearListEl.appendChild(tag);                                       // Appends badge to checklist in DOM
+    trailGearListEl.appendChild(createTextSpan('gear-tag', item));          // Safely creates and appends gear badge span
   });                                                                       // Closing gear loop
 
   // 8. Render 24-Hour Hourly Forecast Carousel
@@ -858,12 +963,25 @@ function renderWeather(data) {
 }
 
 /**
- * Builds and injects the 24-hour hourly forecast cards into the carousel track
+ * Safely creates a <span> element with CSS class and auto-escaped textContent (XSS-safe)
+ * @param {string} className - CSS class name
+ * @param {string} text - Plain text content
+ * @returns {HTMLSpanElement} Constructed span element
+ */
+function createTextSpan(className, text) {
+  const el = document.createElement('span');                                // Creates span element in DOM
+  el.className = className;                                                 // Assigns styling class name
+  el.textContent = text;                                                    // Injects plain text via textContent (never innerHTML)
+  return el;                                                                // Returns XSS-safe span element
+}
+
+/**
+ * Builds and injects the 24-hour hourly forecast cards safely into the carousel track
  * @param {object} hourlyData - Hourly forecast arrays from Open-Meteo
  * @param {number} defaultIsDay - Current daytime state
  */
 function renderHourlyForecast(hourlyData, defaultIsDay) {
-  hourlyTrack.innerHTML = '';                                               // Clears previous hourly cards from track
+  hourlyTrack.replaceChildren();                                            // Clears previous hourly cards safely without innerHTML
   const now = new Date();                                                   // Current local time
   const currentHourISO = now.toISOString().slice(0, 13);                    // Extracts current year-month-day-hour string prefix
   let startIndex = hourlyData.time.findIndex(t => t.startsWith(currentHourISO)); // Finds index corresponding to current hour
@@ -885,12 +1003,10 @@ function renderHourlyForecast(hourlyData, defaultIsDay) {
 
     const card = document.createElement('div');                             // Creates hourly card container
     card.className = 'hourly-card';                                         // Assigns styling class
-    card.innerHTML = `                                                      <!-- Injects card HTML template -->
-      <span class="hourly-time">${hourLabel}</span>                         <!-- Formatted hour label -->
-      <span class="hourly-icon">${info.icon}</span>                         <!-- Hourly weather condition emoji -->
-      <span class="hourly-temp">${temp}°</span>                             <!-- Hourly temperature -->
-      <span class="hourly-precip">💧 ${precipProb}%</span>                   <!-- Rain probability percentage -->
-    `;                                                                      // Closing template string
+    card.appendChild(createTextSpan('hourly-time', hourLabel));             // Appends formatted hour label safely
+    card.appendChild(createTextSpan('hourly-icon', info.icon));             // Appends weather condition emoji safely
+    card.appendChild(createTextSpan('hourly-temp', `${temp}°`));            // Appends hourly temperature safely
+    card.appendChild(createTextSpan('hourly-precip', `💧 ${precipProb}%`)); // Appends rain probability percentage safely
     hourlyTrack.appendChild(card);                                          // Appends card to horizontal carousel track in DOM
   }                                                                         // Closing hourly loop
 }
@@ -973,11 +1089,11 @@ function updateAdvancedMetrics(current, daily, air) {
 }
 
 /**
- * Builds and injects the 7-day extended forecast cards into the grid
+ * Builds and injects the 7-day extended forecast cards safely into the grid
  * @param {object} dailyData - Daily forecast arrays from Open-Meteo
  */
 function renderExtendedForecast(dailyData) {
-  forecastContainer.innerHTML = '';                                         // Empties previous forecast cards from DOM
+  forecastContainer.replaceChildren();                                      // Empties previous forecast cards safely without innerHTML
   const count = Math.min(7, dailyData.time.length);                         // Limits extended forecast to 7 days
 
   for (let i = 0; i < count; i++) {                                         // Loops through each upcoming day
@@ -992,16 +1108,17 @@ function renderExtendedForecast(dailyData) {
 
     const card = document.createElement('div');                             // Creates forecast card element
     card.className = 'forecast-card';                                       // Assigns styling class
-    card.innerHTML = `                                                      <!-- Injects structured HTML card template -->
-      <span class="forecast-day">${dayLabel}</span>                         <!-- Day of week label -->
-      <span class="forecast-date">${shortDate}</span>                       <!-- Calendar month and date -->
-      <span class="forecast-icon">${info.icon}</span>                       <!-- Weather condition emoji -->
-      <span class="forecast-desc">${info.desc}</span>                       <!-- Condition description text -->
-      <div class="forecast-temp-range">                                     <!-- Temperature extremes wrapper -->
-        <span class="temp-max">${maxTemp}°</span>                           <!-- Daily high temperature -->
-        <span class="temp-min">${minTemp}°</span>                           <!-- Daily low temperature -->
-      </div>                                                                <!-- Closing temperature range wrapper -->
-    `;                                                                      // Closing template string
+    card.appendChild(createTextSpan('forecast-day', dayLabel));             // Appends day of week label safely
+    card.appendChild(createTextSpan('forecast-date', shortDate));           // Appends calendar date safely
+    card.appendChild(createTextSpan('forecast-icon', info.icon));           // Appends weather emoji safely
+    card.appendChild(createTextSpan('forecast-desc', info.desc));           // Appends condition description safely
+
+    const tempRange = document.createElement('div');                        // Creates temperature extremes wrapper
+    tempRange.className = 'forecast-temp-range';                            // Assigns styling class
+    tempRange.appendChild(createTextSpan('temp-max', `${maxTemp}°`));       // Appends daily high temperature safely
+    tempRange.appendChild(createTextSpan('temp-min', `${minTemp}°`));       // Appends daily low temperature safely
+    card.appendChild(tempRange);                                            // Appends temperature range wrapper to card
+
     forecastContainer.appendChild(card);                                    // Appends completed card into forecast container in DOM
   }                                                                         // Closing extended forecast loop
 }
@@ -1037,8 +1154,9 @@ clearBtn.addEventListener('click', () => {                                  // L
 
 // Handle Bookmark / Favorite button on search bar
 favBtn.addEventListener('click', () => {                                    // Listens for bookmark button click
-  const targetCity = cityInput.value.trim() || (cachedWeatherData ? cachedWeatherData.city : null); // Gets typed or active city
-  if (targetCity) toggleFavorite(targetCity);                               // Toggles favorite bookmark
+  const typedCity = sanitizeCityInput(cityInput.value, MAX_FAVORITE_CITY_LEN); // Sanitizes user-typed city input
+  const targetCity = typedCity || (cachedWeatherData ? cachedWeatherData.city : null); // Falls back to active loaded city
+  if (targetCity) toggleFavorite(targetCity);                               // Toggles favorite bookmark safely
 });                                                                         // Closing favorite button listener
 
 // Handle Hero Card star toggle button click
@@ -1075,9 +1193,11 @@ unitToggleBtn.addEventListener('click', toggleTemperatureUnit);              // 
 // Handle Predefined Trending city buttons
 trendingChips.forEach(chip => {                                             // Iterates through trending city pills
   chip.addEventListener('click', () => {                                    // Attaches click listener
-    const city = chip.getAttribute('data-city');                            // Reads city name from data attribute
-    cityInput.value = city;                                                 // Sets input field text
-    searchWeather(city);                                                    // Triggers search
+    const city = sanitizeCityInput(chip.getAttribute('data-city'), MAX_CITY_LENGTH); // Reads and sanitizes city name from data attribute
+    if (city) {                                                             // Ensures non-empty city attribute
+      cityInput.value = city;                                               // Sets input field text
+      searchWeather(city);                                                  // Triggers search
+    }                                                                       // Closing non-empty check
   });                                                                       // Closing click listener
 });                                                                         // Closing trending chips loop
 
